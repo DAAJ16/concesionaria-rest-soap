@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Contrato SOAP de Kilómetro Cero · Concesionaria. Lo consume el sistema externo
+  RutaAndina Importaciones. Cada par XxxRequest / XxxResponse se publica como una
+  operación del WSDL: GET /ws/concesionaria.wsdl
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://uio.edu/concesionaria/soap"
+           targetNamespace="http://uio.edu/concesionaria/soap"
+           elementFormDefault="qualified">
+
+    <!-- ===== Tipos ===== -->
+    <xs:complexType name="Marca">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="nombre" type="xs:string"/>
+            <xs:element name="paisOrigen" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Vehículo tal como está en la concesionaria -->
+    <xs:complexType name="Vehiculo">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="vin" type="xs:string"/>
+            <xs:element name="placa" type="xs:string" minOccurs="0"/>
+            <xs:element name="marca" type="xs:string"/>
+            <xs:element name="modelo" type="xs:string"/>
+            <xs:element name="anio" type="xs:int"/>
+            <xs:element name="color" type="xs:string"/>
+            <xs:element name="kilometraje" type="xs:int"/>
+            <xs:element name="precio" type="xs:decimal"/>
+            <xs:element name="fechaIngreso" type="xs:date"/>
+            <!-- DISPONIBLE, RESERVADO o VENDIDO -->
+            <xs:element name="estado" type="xs:string"/>
+            <!-- Por dónde llegó: CONCESIONARIA, IMPORTADORA o CARGA_CSV -->
+            <xs:element name="origen" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Datos que envía el sistema externo. Los números y la fecha viajan como texto para que
+         la concesionaria responda un SOAP Fault con un mensaje claro si no son válidos. -->
+    <xs:complexType name="VehiculoEntrada">
+        <xs:sequence>
+            <xs:element name="vin" type="xs:string"/>
+            <xs:element name="placa" type="xs:string" minOccurs="0"/>
+            <!-- Nombre de la marca, tal como está en el catálogo (ListarMarcas) -->
+            <xs:element name="marca" type="xs:string"/>
+            <xs:element name="modelo" type="xs:string"/>
+            <xs:element name="anio" type="xs:string"/>
+            <xs:element name="color" type="xs:string"/>
+            <xs:element name="kilometraje" type="xs:string"/>
+            <xs:element name="precio" type="xs:string"/>
+            <!-- AAAA-MM-DD -->
+            <xs:element name="fechaIngreso" type="xs:string"/>
+            <xs:element name="estado" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="Usuario">
+        <xs:sequence>
+            <xs:element name="username" type="xs:string"/>
+            <xs:element name="nombre" type="xs:string"/>
+            <xs:element name="rol" type="xs:string"/>
+            <xs:element name="cedula" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- ===== Marcas ===== -->
+    <xs:element name="ListarMarcasRequest">
+        <xs:complexType><xs:sequence/></xs:complexType>
+    </xs:element>
+    <xs:element name="ListarMarcasResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="marca" type="tns:Marca" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ===== Vehículos: consultas ===== -->
+    <!-- Operación "consultar" del sistema externo: por el VIN (clave natural) -->
+    <xs:element name="ConsultarVehiculoPorVinRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vin" type="xs:string"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ConsultarVehiculoPorVinResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vehiculo" type="tns:Vehiculo"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ObtenerVehiculoRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="id" type="xs:long"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ObtenerVehiculoResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vehiculo" type="tns:Vehiculo"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Listado paginado (pagina desde 0, tamano de 1 a 100) -->
+    <xs:element name="ListarVehiculosRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="pagina" type="xs:int" minOccurs="0"/>
+                <xs:element name="tamano" type="xs:int" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListarVehiculosResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="total" type="xs:long"/>
+                <xs:element name="vehiculo" type="tns:Vehiculo" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ===== Vehículos: ingreso / modificación ===== -->
+    <!-- Operación "registrar" del sistema externo: el vehículo queda con origen IMPORTADORA -->
+    <xs:element name="RegistrarVehiculoRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vehiculo" type="tns:VehiculoEntrada"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="RegistrarVehiculoResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vehiculo" type="tns:Vehiculo"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ActualizarVehiculoRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="id" type="xs:long"/>
+                <xs:element name="vehiculo" type="tns:VehiculoEntrada"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ActualizarVehiculoResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="vehiculo" type="tns:Vehiculo"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="EliminarVehiculoRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="id" type="xs:long"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="EliminarVehiculoResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="eliminado" type="xs:boolean"/>
+                <xs:element name="mensaje" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ===== Usuarios ===== -->
+    <xs:element name="ValidarCedulaRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="cedula" type="xs:string"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ValidarCedulaResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="valida" type="xs:boolean"/>
+                <xs:element name="mensaje" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="RegistrarUsuarioRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="username" type="xs:string"/>
+                <xs:element name="password" type="xs:string"/>
+                <xs:element name="nombre" type="xs:string"/>
+                <xs:element name="cedula" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="RegistrarUsuarioResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="usuario" type="tns:Usuario"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ConsultarUsuarioRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="username" type="xs:string"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ConsultarUsuarioResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="usuario" type="tns:Usuario"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ===== Carga masiva de archivos CSV =====
+         La usa la pantalla del sistema externo. El archivo viaja dentro del mensaje SOAP en
+         Base64 y se procesa en segundo plano: IniciarImportacion devuelve el id y
+         ConsultarImportacion su avance. -->
+    <xs:complexType name="TablaImportacion">
+        <xs:sequence>
+            <xs:element name="nombre" type="xs:string"/>
+            <xs:element name="descripcion" type="xs:string"/>
+            <xs:element name="columna" type="xs:string" maxOccurs="unbounded"/>
+            <xs:element name="opcional" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="ignorada" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="TipoError">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="ARCHIVO"/>
+            <xs:enumeration value="FORMATO"/>
+            <xs:enumeration value="DUPLICADO"/>
+            <xs:enumeration value="BASE_DATOS"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="EstadoImportacion">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="EN_COLA"/>
+            <xs:enumeration value="PROCESANDO"/>
+            <xs:enumeration value="COMPLETADA"/>
+            <xs:enumeration value="COMPLETADA_CON_ERRORES"/>
+            <xs:enumeration value="FALLIDA"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="ErrorFila">
+        <xs:sequence>
+            <xs:element name="fila" type="xs:long"/>
+            <xs:element name="tipo" type="tns:TipoError"/>
+            <xs:element name="motivo" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="ConteoErrores">
+        <xs:sequence>
+            <xs:element name="tipo" type="tns:TipoError"/>
+            <xs:element name="cantidad" type="xs:long"/>
+            <xs:element name="primerError" type="tns:ErrorFila"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="Importacion">
+        <xs:sequence>
+            <xs:element name="id" type="xs:string"/>
+            <xs:element name="tabla" type="xs:string"/>
+            <xs:element name="archivo" type="xs:string"/>
+            <xs:element name="tamanoBytes" type="xs:long"/>
+            <xs:element name="usuario" type="xs:string"/>
+            <xs:element name="estado" type="tns:EstadoImportacion"/>
+            <xs:element name="mensaje" type="xs:string"/>
+            <xs:element name="totalRegistros" type="xs:long"/>
+            <xs:element name="procesados" type="xs:long"/>
+            <xs:element name="insertados" type="xs:long"/>
+            <xs:element name="errores" type="xs:long"/>
+            <xs:element name="porcentaje" type="xs:int"/>
+            <xs:element name="duracionMs" type="xs:long"/>
+            <xs:element name="registrosPorSegundo" type="xs:double"/>
+            <xs:element name="creadaEn" type="xs:dateTime"/>
+            <xs:element name="iniciadaEn" type="xs:dateTime" minOccurs="0"/>
+            <xs:element name="finalizadaEn" type="xs:dateTime" minOccurs="0"/>
+            <xs:element name="conteoErrores" type="tns:ConteoErrores" minOccurs="0" maxOccurs="unbounded"/>
+            <!-- Detalle por fila: solo en ConsultarImportacion, hasta detalleLimite filas -->
+            <xs:element name="errorFila" type="tns:ErrorFila" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="detalleLimite" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="ListarTablasImportacionRequest">
+        <xs:complexType><xs:sequence/></xs:complexType>
+    </xs:element>
+    <xs:element name="ListarTablasImportacionResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="tabla" type="tns:TablaImportacion" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="IniciarImportacionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="tabla" type="xs:string"/>
+                <xs:element name="nombreArchivo" type="xs:string"/>
+                <xs:element name="contenido" type="xs:base64Binary"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="IniciarImportacionResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="importacion" type="tns:Importacion"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ConsultarImportacionRequest">
+        <xs:complexType>
+            <xs:sequence><xs:element name="id" type="xs:string"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ConsultarImportacionResponse">
+        <xs:complexType>
+            <xs:sequence><xs:element name="importacion" type="tns:Importacion"/></xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ListarImportacionesRequest">
+        <xs:complexType><xs:sequence/></xs:complexType>
+    </xs:element>
+    <xs:element name="ListarImportacionesResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="importacion" type="tns:Importacion" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

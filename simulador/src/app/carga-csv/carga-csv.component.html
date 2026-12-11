@@ -1,0 +1,229 @@
+<header class="b-head">
+  <h1>Carga masiva a la concesionaria</h1>
+  <p>
+    Envía miles de registros de RutaAndina a Kilómetro Cero en un solo mensaje SOAP (IniciarImportacion).
+    Elige la tabla, selecciona el archivo CSV y sigue la importación en vivo: la concesionaria valida cada fila con sus propias reglas.
+  </p>
+</header>
+
+<!-- 1. Tabla y archivo -->
+<section class="carga">
+  <div class="paso">
+    <span class="paso-num">1</span>
+    <div class="paso-body">
+      <label for="tabla">Tabla de destino</label>
+      <select id="tabla" name="tabla" [ngModel]="tablaSeleccionada()" (ngModelChange)="tablaSeleccionada.set($event)"
+              [disabled]="subiendo()">
+        @for (t of tablas(); track t.nombre) {
+          <option [value]="t.nombre">{{ t.nombre }}</option>
+        }
+      </select>
+      @if (definicionTabla(); as t) {
+        <p class="hint">{{ t.descripcion }}</p>
+        <p class="cols">
+          Columnas:
+          @for (c of t.columnas; track c) {
+            <code [class.opt]="t.opcionales.includes(c)">{{ c }}</code>
+          }
+          @if (t.opcionales.length) { <span class="cols-nota">(atenuadas = opcionales)</span> }
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="paso">
+    <span class="paso-num">2</span>
+    <div class="paso-body">
+      <span class="label">Archivo CSV</span>
+      @if (archivo(); as a) {
+        <div class="elegido">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/></svg>
+          <div class="elegido-text">
+            <strong>{{ a.file.name }}</strong>
+            <span>{{ fmt(a.registros) }} registros · {{ tamano(a.file.size) }} · {{ a.columnas.length }} columnas</span>
+          </div>
+          <button type="button" class="btn btn-quiet btn-sm" (click)="quitarArchivo()" [disabled]="subiendo()">Cambiar</button>
+        </div>
+        @if (diferenciasColumnas(); as d) {
+          <p class="aviso-cols" role="alert">
+            Las columnas no coinciden con la tabla «{{ tablaSeleccionada() }}».
+            @if (d.faltan.length) { Faltan: <strong>{{ d.faltan.join(', ') }}</strong>. }
+            @if (d.sobran.length) { No existen en la tabla: <strong>{{ d.sobran.join(', ') }}</strong>. }
+          </p>
+        }
+      } @else {
+        <label class="drop" [class.over]="arrastrando()" for="archivo"
+               (dragover)="alArrastrar($event, true)" (dragleave)="alArrastrar($event, false)" (drop)="alSoltar($event)">
+          <input id="archivo" type="file" accept=".csv,text/csv" class="sr-only" (change)="alElegirArchivo($event)" />
+          @if (analizando()) {
+            <strong>Contando registros…</strong>
+          } @else {
+            <strong>Arrastra el archivo aquí o haz clic para elegirlo</strong>
+            <span>Solo archivos .csv con cabecera, hasta 60 MB.</span>
+          }
+        </label>
+      }
+    </div>
+  </div>
+
+  <div class="paso paso-accion">
+    <span class="paso-num">3</span>
+    <div class="paso-body">
+      <button type="button" class="btn btn-cobre" (click)="iniciar()" [disabled]="!puedeImportar()">
+        @if (subiendo()) { Subiendo archivo… } @else if (enCurso()) { Importación en curso… } @else { Iniciar importación }
+      </button>
+      @if (subiendo()) {
+        <div class="progress progress-sm" role="progressbar" aria-label="Subida del archivo"
+             [attr.aria-valuenow]="progresoSubida()" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" [style.width.%]="progresoSubida()"></div>
+          <span>Subida {{ progresoSubida() }} %</span>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 2. Estado y estadísticas reales de la importación -->
+@if (actual(); as r) {
+  <section class="estado" aria-live="polite">
+    <div class="estado-head">
+      <div>
+        <p class="estado-meta">{{ r.archivo }} → tabla <strong>{{ r.tabla }}</strong></p>
+        <h2>
+          <span class="badge" [attr.data-estado]="r.estado">{{ textoEstado(r.estado) }}</span>
+          {{ r.mensaje }}
+        </h2>
+      </div>
+      <span class="estado-pct">{{ r.porcentaje }} %</span>
+    </div>
+
+    <div class="progress progress-lg" role="progressbar" aria-label="Avance de la importación"
+         [attr.aria-valuenow]="r.porcentaje" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" [attr.data-estado]="r.estado" [style.width.%]="r.porcentaje"></div>
+    </div>
+
+    <dl class="stats">
+      <div>
+        <dt>Tiempo de importación</dt>
+        <dd>{{ duracion(r.duracionMs) }}</dd>
+      </div>
+      <div>
+        <dt>Registros procesados</dt>
+        <dd>{{ fmt(r.procesados) }} <small>de {{ fmt(r.totalRegistros) }}</small></dd>
+      </div>
+      <div>
+        <dt>Ingresados correctamente</dt>
+        <dd class="ok">{{ fmt(r.insertados) }}</dd>
+      </div>
+      <div>
+        <dt>Con errores</dt>
+        <dd [class.bad]="r.errores > 0">{{ fmt(r.errores) }}</dd>
+      </div>
+      <div>
+        <dt>Velocidad de inserción</dt>
+        <dd>{{ fmtDec(r.registrosPorSegundo) }} <small>registros/s</small></dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (r.errores > 0) {
+    <section class="errores">
+      <div class="errores-head">
+        <div>
+          <h2>Errores por fila</h2>
+          <p class="sub">La fila 1 es la cabecera del archivo. Corrige esas filas y vuelve a cargar el archivo.</p>
+        </div>
+        <div class="chips" role="group" aria-label="Filtrar por tipo de error">
+          <button type="button" [class.on]="filtroTipo() === ''" (click)="filtroTipo.set('')">
+            Todos <b>{{ fmt(r.errores) }}</b>
+          </button>
+          @for (t of tiposError; track t) {
+            @if (r.erroresPorTipo[t]) {
+              <button type="button" [class.on]="filtroTipo() === t" (click)="filtroTipo.set(t)">
+                {{ textoTipo(t) }} <b>{{ fmt(r.erroresPorTipo[t]!) }}</b>
+              </button>
+            }
+          }
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fila</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of erroresFiltrados(); track $index) {
+              <tr>
+                <td class="num">{{ fmt(e.fila) }}</td>
+                <td><span class="tipo" [attr.data-tipo]="e.tipo">{{ textoTipo(e.tipo) }}</span></td>
+                <td class="motivo">{{ e.motivo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (r.errores > r.detalleErrores.length) {
+        <p class="sub">Se muestran los primeros {{ fmt(r.detalleErrores.length) }} errores de {{ fmt(r.errores) }}; los totales por tipo cuentan todos.</p>
+      }
+    </section>
+  }
+}
+
+<!-- 3. Historial -->
+<section class="historial">
+  <h2>Cargas recientes</h2>
+  @if (recientes().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Archivo</th>
+            <th scope="col">Tabla</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Registros</th>
+            <th scope="col">Ingresados</th>
+            <th scope="col">Errores</th>
+            <th scope="col">Tiempo</th>
+            <th scope="col">Registros/s</th>
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of recientes(); track h.id) {
+            <tr [class.sel]="actual()?.id === h.id">
+              <td class="txt">{{ h.archivo }}</td>
+              <td class="txt">{{ h.tabla }}</td>
+              <td class="txt"><span class="badge badge-sm" [attr.data-estado]="h.estado">{{ textoEstado(h.estado) }}</span></td>
+              <td>{{ fmt(h.totalRegistros) }}</td>
+              <td>{{ fmt(h.insertados) }}</td>
+              <td>{{ fmt(h.errores) }}</td>
+              <td>{{ duracion(h.duracionMs) }}</td>
+              <td>{{ fmtDec(h.registrosPorSegundo) }}</td>
+              <td><button type="button" class="link" (click)="ver(h)">Ver estado</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="b-empty">Todavía no se ha cargado ningún archivo en esta sesión del servidor.</p>
+  }
+</section>
+
+<!-- Notificaciones -->
+<div class="avisos" aria-live="polite">
+  @for (a of avisos(); track a.id) {
+    <div class="aviso" [class.aviso-ok]="a.tipo === 'ok'" [class.aviso-bad]="a.tipo === 'bad'" [class.aviso-warn]="a.tipo === 'warn'"
+         [attr.role]="a.tipo === 'ok' ? 'status' : 'alert'">
+      <div class="aviso-text">
+        <strong>{{ a.titulo }}</strong>
+        <span>{{ a.texto }}</span>
+      </div>
+      <button type="button" class="icon-btn" (click)="cerrarAviso(a.id)" aria-label="Cerrar aviso">×</button>
+    </div>
+  }
+</div>

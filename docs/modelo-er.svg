@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 640" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">
+  <title>Modelo entidad-relación · Kilómetro Cero</title>
+  <rect width="1240" height="640" fill="#ffffff"/>
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#1d2329">Modelo entidad-relación · base kilometro_cero (bd.sql)</text>
+  <text x="30" y="62" fill="#5b6470">PK = BIGINT GENERATED ALWAYS AS IDENTITY · UK = UNIQUE · FK = clave foránea · CK = CHECK</text>
+  <!-- marca -->
+  <g transform="translate(30,110)">
+    <rect width="270" height="118" rx="8" fill="#eef1f4" stroke="#3a4a5c" stroke-width="1.5"/>
+    <rect width="270" height="34" rx="8" fill="#3a4a5c"/>
+    <rect y="26" width="270" height="8" fill="#3a4a5c"/>
+    <text x="14" y="23" fill="#fff" font-size="15" font-weight="700">marca</text>
+    <text x="12" y="54"><tspan font-weight="700" fill="#3a4a5c">PK</tspan></text>
+    <text x="54" y="54">id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="12" y="78"><tspan font-weight="700" fill="#3a4a5c">UK</tspan></text>
+    <text x="54" y="78">nombre  <tspan fill="#5b6470">VARCHAR(40)</tspan></text>
+    <text x="258" y="78" text-anchor="end" fill="#8a8f99" font-size="11">CK</text>
+    <text x="12" y="102"><tspan font-weight="700" fill="#3a4a5c"></tspan></text>
+    <text x="54" y="102">pais_origen  <tspan fill="#5b6470">VARCHAR(40)</tspan></text>
+    <text x="258" y="102" text-anchor="end" fill="#8a8f99" font-size="11">CK</text>
+  </g>
+  <!-- vehiculo -->
+  <g transform="translate(340,110)">
+    <rect width="420" height="358" rx="8" fill="#f6f4ef" stroke="#1d2329" stroke-width="1.5"/>
+    <rect width="420" height="34" rx="8" fill="#1d2329"/>
+    <rect y="26" width="420" height="8" fill="#1d2329"/>
+    <text x="14" y="23" fill="#fff" font-size="15" font-weight="700">vehiculo</text>
+    <text x="12" y="54"><tspan font-weight="700" fill="#1d2329">PK</tspan></text>
+    <text x="54" y="54">id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="12" y="78"><tspan font-weight="700" fill="#1d2329">UK</tspan></text>
+    <text x="54" y="78">vin  <tspan fill="#5b6470">CHAR(17)</tspan></text>
+    <text x="408" y="78" text-anchor="end" fill="#8a8f99" font-size="11">CK sin I, O, Q</text>
+    <text x="12" y="102"><tspan font-weight="700" fill="#1d2329">UK</tspan></text>
+    <text x="54" y="102">placa  <tspan fill="#5b6470">VARCHAR(8)</tspan></text>
+    <text x="408" y="102" text-anchor="end" fill="#8a8f99" font-size="11">CK ABC-1234 o NULL</text>
+    <text x="12" y="126"><tspan font-weight="700" fill="#1d2329">FK</tspan></text>
+    <text x="54" y="126">marca_id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="408" y="126" text-anchor="end" fill="#8a8f99" font-size="11">NOT NULL</text>
+    <text x="12" y="150"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="150">modelo  <tspan fill="#5b6470">VARCHAR(60)</tspan></text>
+    <text x="408" y="150" text-anchor="end" fill="#8a8f99" font-size="11">CK no vacío</text>
+    <text x="12" y="174"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="174">anio  <tspan fill="#5b6470">SMALLINT</tspan></text>
+    <text x="408" y="174" text-anchor="end" fill="#8a8f99" font-size="11">CK 1990–2027</text>
+    <text x="12" y="198"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="198">color  <tspan fill="#5b6470">VARCHAR(30)</tspan></text>
+    <text x="408" y="198" text-anchor="end" fill="#8a8f99" font-size="11">CK no vacío</text>
+    <text x="12" y="222"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="222">kilometraje  <tspan fill="#5b6470">INTEGER</tspan></text>
+    <text x="408" y="222" text-anchor="end" fill="#8a8f99" font-size="11">CK 0–2 000 000</text>
+    <text x="12" y="246"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="246">precio  <tspan fill="#5b6470">NUMERIC(10,2)</tspan></text>
+    <text x="408" y="246" text-anchor="end" fill="#8a8f99" font-size="11">CK &gt; 0</text>
+    <text x="12" y="270"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="270">fecha_ingreso  <tspan fill="#5b6470">DATE</tspan></text>
+    <text x="408" y="270" text-anchor="end" fill="#8a8f99" font-size="11">CK ≥ 2000-01-01</text>
+    <text x="12" y="294"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="294">estado  <tspan fill="#5b6470">VARCHAR(15)</tspan></text>
+    <text x="408" y="294" text-anchor="end" fill="#8a8f99" font-size="11">CK 3 estados</text>
+    <text x="12" y="318"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="318">origen  <tspan fill="#5b6470">VARCHAR(20)</tspan></text>
+    <text x="408" y="318" text-anchor="end" fill="#8a8f99" font-size="11">CK 3 orígenes</text>
+    <text x="12" y="342"><tspan font-weight="700" fill="#1d2329"></tspan></text>
+    <text x="54" y="342">creado_en  <tspan fill="#5b6470">TIMESTAMP</tspan></text>
+    <text x="408" y="342" text-anchor="end" fill="#8a8f99" font-size="11">NOT NULL</text>
+  </g>
+  <!-- venta -->
+  <g transform="translate(850,110)">
+    <rect width="360" height="238" rx="8" fill="#fbf1e2" stroke="#b86e0c" stroke-width="1.5"/>
+    <rect width="360" height="34" rx="8" fill="#b86e0c"/>
+    <rect y="26" width="360" height="8" fill="#b86e0c"/>
+    <text x="14" y="23" fill="#fff" font-size="15" font-weight="700">venta</text>
+    <text x="12" y="54"><tspan font-weight="700" fill="#b86e0c">PK</tspan></text>
+    <text x="54" y="54">id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="12" y="78"><tspan font-weight="700" fill="#b86e0c">FK UK</tspan></text>
+    <text x="54" y="78">vehiculo_id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="348" y="78" text-anchor="end" fill="#8a8f99" font-size="11">se vende una sola vez</text>
+    <text x="12" y="102"><tspan font-weight="700" fill="#b86e0c">FK</tspan></text>
+    <text x="54" y="102">usuario_id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="348" y="102" text-anchor="end" fill="#8a8f99" font-size="11">vendedor (del JWT)</text>
+    <text x="12" y="126"><tspan font-weight="700" fill="#b86e0c"></tspan></text>
+    <text x="54" y="126">comprador_cedula  <tspan fill="#5b6470">CHAR(10)</tspan></text>
+    <text x="348" y="126" text-anchor="end" fill="#8a8f99" font-size="11">CK 10 dígitos</text>
+    <text x="12" y="150"><tspan font-weight="700" fill="#b86e0c"></tspan></text>
+    <text x="54" y="150">comprador_nombre  <tspan fill="#5b6470">VARCHAR(120)</tspan></text>
+    <text x="348" y="150" text-anchor="end" fill="#8a8f99" font-size="11">CK no vacío</text>
+    <text x="12" y="174"><tspan font-weight="700" fill="#b86e0c"></tspan></text>
+    <text x="54" y="174">fecha_venta  <tspan fill="#5b6470">DATE</tspan></text>
+    <text x="348" y="174" text-anchor="end" fill="#8a8f99" font-size="11">CK ≥ 2000-01-01</text>
+    <text x="12" y="198"><tspan font-weight="700" fill="#b86e0c"></tspan></text>
+    <text x="54" y="198">precio_final  <tspan fill="#5b6470">NUMERIC(10,2)</tspan></text>
+    <text x="348" y="198" text-anchor="end" fill="#8a8f99" font-size="11">CK &gt; 0</text>
+    <text x="12" y="222"><tspan font-weight="700" fill="#b86e0c"></tspan></text>
+    <text x="54" y="222">creado_en  <tspan fill="#5b6470">TIMESTAMP</tspan></text>
+    <text x="348" y="222" text-anchor="end" fill="#8a8f99" font-size="11">NOT NULL</text>
+  </g>
+  <!-- usuarios -->
+  <g transform="translate(850,400)">
+    <rect width="360" height="214" rx="8" fill="#f0f1f3" stroke="#5b6470" stroke-width="1.5"/>
+    <rect width="360" height="34" rx="8" fill="#5b6470"/>
+    <rect y="26" width="360" height="8" fill="#5b6470"/>
+    <text x="14" y="23" fill="#fff" font-size="15" font-weight="700">usuarios</text>
+    <text x="12" y="54"><tspan font-weight="700" fill="#5b6470">PK</tspan></text>
+    <text x="54" y="54">id  <tspan fill="#5b6470">BIGINT</tspan></text>
+    <text x="12" y="78"><tspan font-weight="700" fill="#5b6470">UK</tspan></text>
+    <text x="54" y="78">username  <tspan fill="#5b6470">VARCHAR(50)</tspan></text>
+    <text x="348" y="78" text-anchor="end" fill="#8a8f99" font-size="11">CK formato</text>
+    <text x="12" y="102"><tspan font-weight="700" fill="#5b6470"></tspan></text>
+    <text x="54" y="102">password_hash  <tspan fill="#5b6470">VARCHAR(255)</tspan></text>
+    <text x="348" y="102" text-anchor="end" fill="#8a8f99" font-size="11">CK pbkdf2_sha256</text>
+    <text x="12" y="126"><tspan font-weight="700" fill="#5b6470"></tspan></text>
+    <text x="54" y="126">nombre_completo  <tspan fill="#5b6470">VARCHAR(120)</tspan></text>
+    <text x="348" y="126" text-anchor="end" fill="#8a8f99" font-size="11">CK no vacío</text>
+    <text x="12" y="150"><tspan font-weight="700" fill="#5b6470"></tspan></text>
+    <text x="54" y="150">rol  <tspan fill="#5b6470">VARCHAR(20)</tspan></text>
+    <text x="348" y="150" text-anchor="end" fill="#8a8f99" font-size="11">CK 3 roles</text>
+    <text x="12" y="174"><tspan font-weight="700" fill="#5b6470">UK</tspan></text>
+    <text x="54" y="174">cedula  <tspan fill="#5b6470">CHAR(10)</tspan></text>
+    <text x="348" y="174" text-anchor="end" fill="#8a8f99" font-size="11">CK 10 dígitos</text>
+    <text x="12" y="198"><tspan font-weight="700" fill="#5b6470"></tspan></text>
+    <text x="54" y="198">creado_en  <tspan fill="#5b6470">TIMESTAMP</tspan></text>
+    <text x="348" y="198" text-anchor="end" fill="#8a8f99" font-size="11">NOT NULL</text>
+  </g>
+  <polyline points="300,160 320,160 320,232 340,232" fill="none" stroke="#1d2329" stroke-width="1.6"/>
+  <text x="304" y="155" font-weight="700" fill="#b86e0c">1</text>
+  <text x="328" y="227" font-weight="700" fill="#b86e0c">N</text>
+  <polyline points="760,160 795,160 795,184 850,184" fill="none" stroke="#1d2329" stroke-width="1.6"/>
+  <text x="765" y="155" font-weight="700" fill="#b86e0c">1</text>
+  <text x="822" y="179" font-weight="700" fill="#b86e0c">0..1</text>
+  <polyline points="850,450 820,450 820,208 850,208" fill="none" stroke="#1d2329" stroke-width="1.6"/>
+  <text x="830" y="445" font-weight="700" fill="#b86e0c">1</text>
+  <text x="838" y="203" font-weight="700" fill="#b86e0c">N</text>
+  <text x="30" y="540" fill="#1d2329" font-weight="700">Relaciones</text>
+  <text x="30" y="562" fill="#5b6470">estado: DISPONIBLE | RESERVADO | VENDIDO · origen: CONCESIONARIA | IMPORTADORA | CARGA_CSV · rol: VENDEDOR | JEFE_VENTAS | ADMIN</text>
+  <text x="30" y="582" fill="#5b6470">marca 1 → N vehiculo (vehiculo.marca_id)</text>
+  <text x="30" y="602" fill="#5b6470">vehiculo 1 → 0..1 venta (venta.vehiculo_id UNIQUE)</text>
+  <text x="30" y="622" fill="#5b6470">usuarios 1 → N venta (venta.usuario_id: quien vendió)</text>
+</svg>

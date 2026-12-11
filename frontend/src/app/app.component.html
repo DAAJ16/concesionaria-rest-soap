@@ -1,0 +1,617 @@
+@if (verificandoSesion()) {
+  <main class="boot">
+    <div class="odo odo-boot" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span></div>
+    <p>Encendiendo el tablero…</p>
+  </main>
+} @else {
+  @if (usuarioActual(); as user) {
+  <div class="shell">
+    <!-- Riel lateral -->
+    <aside class="rail">
+      <div class="logo">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M5 27 13 5h6l8 22"/><path d="M16 9v3M16 16v3M16 23v3"/></svg>
+        </span>
+        <span class="logo-text">Kilómetro<br /><b>Cero</b></span>
+      </div>
+
+      <nav class="rail-nav" aria-label="Secciones">
+        <button type="button" [class.on]="vista() === 'inventario'" [attr.aria-current]="vista() === 'inventario' ? 'page' : null"
+                (click)="cambiarVista('inventario')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5 5.4 10a2 2 0 0 1 1.9-1.4h9.4A2 2 0 0 1 18.6 10l1.9 5.5"/><rect x="2.5" y="15" width="19" height="4.5" rx="1.4"/><circle cx="7" cy="19.5" r="1.6"/><circle cx="17" cy="19.5" r="1.6"/></svg>
+          Inventario
+        </button>
+        <button type="button" [class.on]="vista() === 'ventas'" [attr.aria-current]="vista() === 'ventas' ? 'page' : null"
+                (click)="cambiarVista('ventas')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5h4"/><path d="M9 12h6M9 15.5h6"/></svg>
+          Ventas
+        </button>
+      </nav>
+
+      <!-- La carga masiva no usa REST: se hace en el sistema externo, que se comunica por SOAP. -->
+      <div class="rail-ext">
+        <span class="rail-ext-titulo">Integración</span>
+        <a [href]="urlCargaMasiva" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
+          <span>Carga masiva CSV<small>en RutaAndina · por SOAP</small></span>
+        </a>
+      </div>
+
+      <div class="rail-foot">
+        <span class="conn" [class.off]="!backendConectado()">
+          <span class="conn-dot"></span>
+          {{ backendConectado() ? 'Servidor conectado' : 'Servidor sin conexión' }}
+        </span>
+        <div class="me">
+          <span class="avatar">{{ iniciales(user.nombre) }}</span>
+          <div class="me-text">
+            <strong>{{ user.nombre }}</strong>
+            <span>{{ textoRol(user.rol) }}</span>
+          </div>
+        </div>
+        <button type="button" class="rail-logout" (click)="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="work">
+      @if (vista() === 'inventario') {
+        <header class="work-head">
+          <div>
+            <p class="eyebrow">Patio de exhibición</p>
+            <h1>Inventario</h1>
+            <p class="count">
+              @if (totalVehiculos() === 1) { 1 vehículo } @else { {{ totalVehiculos() | number }} vehículos }
+              @if (filtros.value.buscar || filtros.value.marca || filtros.value.estado) { con este filtro }
+            </p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-quiet" (click)="cargarVehiculos()" [disabled]="cargando()">
+              {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+            </button>
+            <button type="button" class="btn btn-ambar" (click)="nuevoVehiculo()">
+              <span aria-hidden="true">＋</span> Ingresar vehículo
+            </button>
+          </div>
+        </header>
+
+        <div class="tools" [formGroup]="filtros">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            <span class="sr-only">Buscar vehículos</span>
+            <input type="search" formControlName="buscar" placeholder="VIN, placa, marca o modelo" />
+          </label>
+
+          <label class="select">
+            <span class="sr-only">Filtrar por marca</span>
+            <select formControlName="marca">
+              <option value="">Todas las marcas</option>
+              @for (m of marcas(); track m.id) {
+                <option [value]="m.id">{{ m.nombre }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="chips" role="group" aria-label="Filtrar por estado">
+            @for (e of [['', 'Todos'], ['DISPONIBLE', 'Disponibles'], ['RESERVADO', 'Reservados'], ['VENDIDO', 'Vendidos']]; track e[0]) {
+              <button type="button" class="chip" [class.on]="filtros.value.estado === e[0]" [attr.data-estado]="e[0]"
+                      [attr.aria-pressed]="filtros.value.estado === e[0]" (click)="filtrarEstado(e[0])">{{ e[1] }}</button>
+            }
+          </div>
+
+          <form class="by-id" [formGroup]="buscarIdForm" (ngSubmit)="buscarPorId()">
+            <label for="idBusqueda">Vehículo n.º</label>
+            <input id="idBusqueda" type="text" inputmode="numeric" formControlName="id" placeholder="N.º"
+                   [class.bad]="error(buscarIdForm, 'id', 'El número')" />
+            <button type="submit" class="btn btn-quiet btn-sm" [disabled]="buscarIdForm.invalid">Abrir</button>
+            @if (error(buscarIdForm, 'id', 'El número', 'Escribe solo números (ej.: 12).'); as e) {
+              <span class="hint hint-bad by-id-error">{{ e }}</span>
+            }
+          </form>
+        </div>
+
+        @if (vehiculoConsultado(); as v) {
+          <article class="spotlight" aria-live="polite">
+            <div class="spot-plate">
+              <span class="placa" [class.sin]="!v.placa"><i>ECUADOR</i>{{ v.placa || 'SIN PLACA' }}</span>
+              <span class="estado" [attr.data-estado]="v.estado">{{ textoEstado(v.estado) }}</span>
+            </div>
+            <div class="spotlight-body">
+              <p class="eyebrow">Vehículo n.º {{ v.id }} · {{ textoOrigen(v.origen) }}</p>
+              <h2>{{ v.marca }} {{ v.modelo }} <span>{{ v.anio }}</span></h2>
+              <dl>
+                <div><dt>VIN</dt><dd class="mono">{{ v.vin }}</dd></div>
+                <div><dt>Color</dt><dd><i class="swatch" [style.background]="muestraColor(v.color)"></i>{{ v.color }}</dd></div>
+                <div><dt>Kilometraje</dt><dd>{{ v.kilometraje | number }} km</dd></div>
+                <div><dt>Precio</dt><dd>{{ v.precio | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+                <div><dt>Ingreso</dt><dd>{{ v.fechaIngreso | date:'dd/MM/yyyy' }}</dd></div>
+              </dl>
+            </div>
+            <div class="spotlight-actions">
+              @if (v.estado !== 'VENDIDO') {
+                <button type="button" class="btn btn-ambar btn-sm" (click)="abrirVenta(v)">Vender</button>
+              }
+              <button type="button" class="btn btn-quiet btn-sm" (click)="seleccionarParaEditar(v)">Editar</button>
+              <button type="button" class="icon-btn" (click)="cerrarDetalleConsulta()" aria-label="Cerrar ficha">×</button>
+            </div>
+          </article>
+        }
+
+        <section class="board" aria-label="Vehículos del inventario">
+          @if (cargando() && vehiculos().length === 0) {
+            <p class="board-empty">Cargando inventario…</p>
+          } @else if (vehiculos().length === 0) {
+            @if (filtros.value.buscar || filtros.value.marca || filtros.value.estado) {
+              <p class="board-empty">Ningún vehículo coincide con el filtro.</p>
+            } @else {
+              <div class="board-empty">
+                <h2>El patio está vacío</h2>
+                <p>Ingresa el primer vehículo con su VIN, marca, modelo y precio.</p>
+                <button type="button" class="btn btn-ambar" (click)="nuevoVehiculo()">Ingresar vehículo</button>
+              </div>
+            }
+          } @else {
+            <div class="board-head" aria-hidden="true">
+              <span>Vehículo</span>
+              <span>VIN · placa</span>
+              <span>Precio · km</span>
+              <span>Estado</span>
+              <span></span>
+            </div>
+            <ul>
+              @for (v of vehiculos(); track v.id) {
+                <li class="row" [class.editing]="vehiculoEditando()?.id === v.id && panelVehiculo()" [attr.data-estado]="v.estado">
+                  <div class="car">
+                    <i class="swatch swatch-lg" [style.background]="muestraColor(v.color)" [attr.title]="v.color"></i>
+                    <div>
+                      <strong>{{ v.marca }} {{ v.modelo }}</strong>
+                      <span class="sub">{{ v.anio }} · {{ v.color }} · n.º {{ v.id }}
+                        @if (v.origen !== 'CONCESIONARIA') { <span class="origen">{{ textoOrigen(v.origen) }}</span> }
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ids">
+                    <span class="mono vin">{{ v.vin }}</span>
+                    <span class="placa placa-sm" [class.sin]="!v.placa"><i>EC</i>{{ v.placa || 'NUEVO' }}</span>
+                  </div>
+                  <div class="money">
+                    <strong>{{ v.precio | currency:'USD':'symbol':'1.2-2' }}</strong>
+                    <span class="sub">{{ v.kilometraje === 0 ? '0 km · nuevo' : (v.kilometraje | number) + ' km' }}</span>
+                  </div>
+                  <div><span class="estado" [attr.data-estado]="v.estado">{{ textoEstado(v.estado) }}</span></div>
+                  <div class="acts">
+                    @if (v.estado !== 'VENDIDO') {
+                      <button type="button" class="btn btn-ambar-soft btn-sm" (click)="abrirVenta(v)">Vender</button>
+                    }
+                    <button type="button" class="btn btn-quiet btn-sm" (click)="seleccionarParaEditar(v)">Editar</button>
+                    <button type="button" class="btn btn-danger btn-sm" (click)="eliminarVehiculo(v)"
+                            [disabled]="v.estado === 'VENDIDO'"
+                            [attr.title]="v.estado === 'VENDIDO' ? 'Un vehículo vendido no se puede eliminar' : null">Eliminar</button>
+                  </div>
+                </li>
+              }
+            </ul>
+            <nav class="pager" aria-label="Páginas del inventario">
+              <span>{{ rango().desde | number }}–{{ rango().hasta | number }} de {{ totalVehiculos() | number }}</span>
+              <div>
+                <button type="button" class="btn btn-quiet btn-sm" (click)="irAPagina(pagina() - 1)" [disabled]="pagina() === 0">Anterior</button>
+                <span class="pager-n">Página {{ pagina() + 1 }} de {{ totalPaginas() | number }}</span>
+                <button type="button" class="btn btn-quiet btn-sm" (click)="irAPagina(pagina() + 1)" [disabled]="pagina() + 1 >= totalPaginas()">Siguiente</button>
+              </div>
+            </nav>
+          }
+        </section>
+      } @else {
+        <!-- Ventas -->
+        <header class="work-head">
+          <div>
+            <p class="eyebrow">Libro de ventas</p>
+            <h1>Ventas</h1>
+            <p class="count">
+              @if (totalVentas() === 1) { 1 venta registrada } @else { {{ totalVentas() | number }} ventas registradas }
+            </p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-quiet" (click)="cargarVentas()" [disabled]="cargandoVentas()">
+              {{ cargandoVentas() ? 'Actualizando…' : 'Actualizar' }}
+            </button>
+            <button type="button" class="btn btn-ambar" (click)="abrirVenta()">
+              <span aria-hidden="true">＋</span> Registrar venta
+            </button>
+          </div>
+        </header>
+
+        <section class="board" aria-label="Ventas registradas">
+          @if (cargandoVentas() && ventas().length === 0) {
+            <p class="board-empty">Cargando ventas…</p>
+          } @else if (ventas().length === 0) {
+            <div class="board-empty">
+              <h2>Todavía no hay ventas</h2>
+              <p>Elige un vehículo disponible y registra al comprador con su cédula.</p>
+              <button type="button" class="btn btn-ambar" (click)="abrirVenta()">Registrar venta</button>
+            </div>
+          } @else {
+            <div class="board-head board-head-ventas" aria-hidden="true">
+              <span>Fecha</span>
+              <span>Vehículo</span>
+              <span>Comprador</span>
+              <span>Vendedor</span>
+              <span class="r">Precio final</span>
+            </div>
+            <ul>
+              @for (s of ventas(); track s.id) {
+                <li class="row row-venta">
+                  <div class="fecha">
+                    <strong>{{ s.fechaVenta | date:'dd MMM' }}</strong>
+                    <span class="sub">{{ s.fechaVenta | date:'yyyy' }} · n.º {{ s.id }}</span>
+                  </div>
+                  <div>
+                    <strong>{{ s.vehiculo }}</strong>
+                    <span class="sub mono">{{ s.vin }}</span>
+                  </div>
+                  <div>
+                    <strong>{{ s.compradorNombre }}</strong>
+                    <span class="sub">C.I. {{ s.compradorCedula }}</span>
+                  </div>
+                  <div class="vendedor"><span class="avatar avatar-sm">{{ iniciales(s.vendedor.replace('.', ' ')) }}</span>{{ s.vendedor }}</div>
+                  <div class="r money"><strong>{{ s.precioFinal | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+                </li>
+              }
+            </ul>
+            <nav class="pager" aria-label="Páginas de ventas">
+              <span>{{ rangoVentas().desde | number }}–{{ rangoVentas().hasta | number }} de {{ totalVentas() | number }}
+                · en esta página {{ sumaPaginaVentas() | currency:'USD':'symbol':'1.2-2' }}</span>
+              <div>
+                <button type="button" class="btn btn-quiet btn-sm" (click)="irAPaginaVentas(paginaVentas() - 1)" [disabled]="paginaVentas() === 0">Anterior</button>
+                <span class="pager-n">Página {{ paginaVentas() + 1 }} de {{ totalPaginasVentas() | number }}</span>
+                <button type="button" class="btn btn-quiet btn-sm" (click)="irAPaginaVentas(paginaVentas() + 1)" [disabled]="paginaVentas() + 1 >= totalPaginasVentas()">Siguiente</button>
+              </div>
+            </nav>
+          }
+        </section>
+      }
+    </main>
+
+    <!-- Panel lateral: ingresar / editar vehículo (formulario reactivo) -->
+    @if (panelVehiculo()) {
+      <div class="scrim" (click)="cerrarPanelVehiculo()" aria-hidden="true"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerVehiculo" (keydown.escape)="cerrarPanelVehiculo()">
+        <header class="drawer-head">
+          <div>
+            <p class="eyebrow">{{ vehiculoEditando() ? 'Editar ficha' : 'Ingreso al patio' }}</p>
+            <h2 id="drawerVehiculo">
+              @if (vehiculoEditando(); as ed) { {{ ed.marca }} {{ ed.modelo }} · n.º {{ ed.id }} } @else { Nuevo vehículo }
+            </h2>
+          </div>
+          <button type="button" class="icon-btn" (click)="cerrarPanelVehiculo()" aria-label="Cerrar panel">×</button>
+        </header>
+
+        <form [formGroup]="vehiculoForm" (ngSubmit)="guardarVehiculo()" class="drawer-form" novalidate>
+          <div class="field" [class.bad]="error(vehiculoForm, 'vin', 'El VIN')">
+            <label for="vin">VIN <span class="opt">(número de chasis)</span></label>
+            <input id="vin" type="text" class="mono upper" maxlength="17" formControlName="vin"
+                   placeholder="17 caracteres" autocomplete="off" spellcheck="false" />
+            @if (error(vehiculoForm, 'vin', 'El VIN', '17 caracteres: letras y números, sin I, O ni Q.'); as e) {
+              <p class="hint hint-bad">{{ e }}</p>
+            } @else {
+              <p class="hint">{{ vehiculoForm.controls.vin.value.trim().length }}/17 · sin las letras I, O ni Q.</p>
+            }
+          </div>
+
+          <div class="pair">
+            <div class="field" [class.bad]="error(vehiculoForm, 'marcaId', 'La marca')">
+              <label for="marcaId">Marca</label>
+              <select id="marcaId" formControlName="marcaId">
+                <option value="" disabled>Elige una marca</option>
+                @for (m of marcas(); track m.id) {
+                  <option [value]="m.id">{{ m.nombre }}</option>
+                }
+              </select>
+              @if (error(vehiculoForm, 'marcaId', 'La marca'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field" [class.bad]="error(vehiculoForm, 'modelo', 'El modelo')">
+              <label for="modelo">Modelo</label>
+              <input id="modelo" type="text" maxlength="60" formControlName="modelo" placeholder="Corolla Cross" />
+              @if (error(vehiculoForm, 'modelo', 'El modelo'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+          </div>
+
+          <div class="pair">
+            <div class="field" [class.bad]="error(vehiculoForm, 'anio', 'El año')">
+              <label for="anio">Año</label>
+              <input id="anio" type="text" inputmode="numeric" maxlength="4" formControlName="anio" placeholder="2025" />
+              @if (error(vehiculoForm, 'anio', 'El año', 'Escribe el año con 4 números.'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field" [class.bad]="error(vehiculoForm, 'color', 'El color')">
+              <label for="color">Color</label>
+              <div class="with-swatch">
+                <i class="swatch" [style.background]="muestraColor(vehiculoForm.controls.color.value)"></i>
+                <input id="color" type="text" maxlength="30" formControlName="color" placeholder="Gris plata" />
+              </div>
+              @if (error(vehiculoForm, 'color', 'El color', 'Solo letras y espacios.'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+          </div>
+
+          <div class="field" [class.bad]="error(vehiculoForm, 'placa', 'La placa')">
+            <label for="placa">Placa <span class="opt">(vacía si es nuevo)</span></label>
+            <div class="placa-input">
+              <input id="placa" type="text" class="mono upper" maxlength="8" formControlName="placa" placeholder="ABC-1234" autocomplete="off" />
+              @if (placaVistaPrevia(); as p) { <span class="placa placa-sm"><i>EC</i>{{ p }}</span> }
+            </div>
+            @if (error(vehiculoForm, 'placa', 'La placa', 'Formato ABC-1234: 3 letras y 3 o 4 números.'); as e) {
+              <p class="hint hint-bad">{{ e }}</p>
+            }
+          </div>
+
+          <div class="pair">
+            <div class="field" [class.bad]="error(vehiculoForm, 'kilometraje', 'El kilometraje')">
+              <label for="kilometraje">Kilometraje</label>
+              <div class="suffix"><input id="kilometraje" type="text" inputmode="numeric" formControlName="kilometraje" /><span>km</span></div>
+              @if (error(vehiculoForm, 'kilometraje', 'El kilometraje', 'Solo números enteros, sin puntos.'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field" [class.bad]="error(vehiculoForm, 'precio', 'El precio')">
+              <label for="precio">Precio</label>
+              <div class="prefix"><span>$</span><input id="precio" type="text" inputmode="decimal" formControlName="precio" placeholder="24990.00" /></div>
+              @if (error(vehiculoForm, 'precio', 'El precio', 'Número con punto decimal y hasta 2 decimales (ej.: 24990.50).'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+          </div>
+
+          <div class="pair">
+            <div class="field" [class.bad]="error(vehiculoForm, 'fechaIngreso', 'La fecha de ingreso')">
+              <label for="fechaIngreso">Fecha de ingreso</label>
+              <input id="fechaIngreso" type="date" formControlName="fechaIngreso" [min]="fechaMinima" [max]="hoy" />
+              @if (error(vehiculoForm, 'fechaIngreso', 'La fecha de ingreso'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field">
+              <span class="label">Estado</span>
+              @if (vehiculoEditando()?.estado === 'VENDIDO') {
+                <p class="estado-fijo"><span class="estado" data-estado="VENDIDO">Vendido</span> lo fija la venta.</p>
+              } @else {
+                <div class="seg" role="radiogroup" aria-label="Estado">
+                  <label [class.on]="vehiculoForm.value.estado === 'DISPONIBLE'"><input type="radio" formControlName="estado" value="DISPONIBLE" />Disponible</label>
+                  <label [class.on]="vehiculoForm.value.estado === 'RESERVADO'"><input type="radio" formControlName="estado" value="RESERVADO" />Reservado</label>
+                </div>
+              }
+              @if (error(vehiculoForm, 'estado', 'El estado'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+          </div>
+
+          <footer class="drawer-foot">
+            <button type="button" class="btn btn-quiet" (click)="cerrarPanelVehiculo()">Cancelar</button>
+            <button type="submit" class="btn btn-ambar" [disabled]="vehiculoForm.invalid || guardando()">
+              @if (guardando()) { Guardando… }
+              @else if (vehiculoEditando() === null) { Ingresar al inventario }
+              @else { Guardar cambios }
+            </button>
+          </footer>
+        </form>
+      </aside>
+    }
+
+    <!-- Panel lateral: registrar venta (transacción "todo o nada" en el backend) -->
+    @if (panelVenta()) {
+      <div class="scrim" (click)="cerrarPanelVenta()" aria-hidden="true"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerVenta" (keydown.escape)="cerrarPanelVenta()">
+        <header class="drawer-head">
+          <div>
+            <p class="eyebrow">Cierre de venta</p>
+            <h2 id="drawerVenta">Registrar venta</h2>
+          </div>
+          <button type="button" class="icon-btn" (click)="cerrarPanelVenta()" aria-label="Cerrar panel">×</button>
+        </header>
+
+        <form [formGroup]="ventaForm" (ngSubmit)="registrarVenta()" class="drawer-form" novalidate>
+          <div class="field" [class.bad]="error(ventaForm, 'vehiculoId', 'El vehículo')">
+            <span class="label">Vehículo</span>
+            @if (vehiculoVenta(); as v) {
+              <div class="ticket">
+                <span class="placa placa-sm" [class.sin]="!v.placa"><i>EC</i>{{ v.placa || 'NUEVO' }}</span>
+                <div>
+                  <strong>{{ v.marca }} {{ v.modelo }} {{ v.anio }}</strong>
+                  <span class="sub mono">{{ v.vin }}</span>
+                  <span class="sub">Ingresó el {{ v.fechaIngreso | date:'dd/MM/yyyy' }} · {{ v.precio | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+                <button type="button" class="link" (click)="cambiarVehiculoVenta()">Cambiar</button>
+              </div>
+            } @else {
+              <label class="search search-block">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+                <span class="sr-only">Buscar el vehículo a vender</span>
+                <input id="buscarVehiculo" type="search" [formControl]="buscarVehiculoVenta" placeholder="Escribe VIN, placa o modelo" />
+              </label>
+              @if (candidatosVenta().length > 0) {
+                <ul class="picker">
+                  @for (c of candidatosVenta(); track c.id) {
+                    <li><button type="button" (click)="elegirVehiculoVenta(c)">
+                      <strong>{{ c.marca }} {{ c.modelo }} {{ c.anio }}</strong>
+                      <span class="mono">{{ c.vin }}</span>
+                      <span class="estado" [attr.data-estado]="c.estado">{{ textoEstado(c.estado) }}</span>
+                    </button></li>
+                  }
+                </ul>
+              } @else if (buscarVehiculoVenta.value.trim().length >= 2) {
+                <p class="hint">Ningún vehículo disponible o reservado coincide.</p>
+              } @else {
+                <p class="hint">Solo aparecen vehículos disponibles o reservados.</p>
+              }
+            }
+            @if (error(ventaForm, 'vehiculoId', 'El vehículo'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+          </div>
+
+          <div class="field" [class.bad]="error(ventaForm, 'compradorCedula', 'La cédula')">
+            <label for="compradorCedula">Cédula del comprador</label>
+            <input id="compradorCedula" type="text" inputmode="numeric" maxlength="10" formControlName="compradorCedula"
+                   placeholder="10 dígitos" [class.ok]="ventaForm.controls.compradorCedula.valid" />
+            @if (error(ventaForm, 'compradorCedula', 'La cédula'); as e) {
+              <p class="hint hint-bad">{{ e }}</p>
+            } @else if (ventaForm.controls.compradorCedula.valid) {
+              <p class="hint hint-ok">Cédula válida.</p>
+            }
+          </div>
+
+          <div class="field" [class.bad]="error(ventaForm, 'compradorNombre', 'El nombre')">
+            <label for="compradorNombre">Nombre del comprador</label>
+            <input id="compradorNombre" type="text" maxlength="120" formControlName="compradorNombre" placeholder="Nombre y apellido" />
+            @if (error(ventaForm, 'compradorNombre', 'El nombre', 'Solo letras, espacios, punto, apóstrofo o guion.'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+          </div>
+
+          <div class="pair">
+            <div class="field" [class.bad]="error(ventaForm, 'fechaVenta', 'La fecha de venta')">
+              <label for="fechaVenta">Fecha de venta</label>
+              <input id="fechaVenta" type="date" formControlName="fechaVenta" [min]="vehiculoVenta()?.fechaIngreso ?? fechaMinima" [max]="hoy" />
+              @if (error(ventaForm, 'fechaVenta', 'La fecha de venta'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field" [class.bad]="error(ventaForm, 'precioFinal', 'El precio final')">
+              <label for="precioFinal">Precio final</label>
+              <div class="prefix"><span>$</span><input id="precioFinal" type="text" inputmode="decimal" formControlName="precioFinal" /></div>
+              @if (error(ventaForm, 'precioFinal', 'El precio final', 'Número con punto decimal y hasta 2 decimales.'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+          </div>
+
+          <p class="nota">Al guardar, la venta y el cambio del vehículo a <b>Vendido</b> se hacen juntos: si algo falla, no se guarda ninguno.</p>
+
+          <footer class="drawer-foot">
+            <button type="button" class="btn btn-quiet" (click)="cerrarPanelVenta()">Cancelar</button>
+            <button type="submit" class="btn btn-ambar" [disabled]="ventaForm.invalid || guardando()">
+              {{ guardando() ? 'Registrando…' : 'Registrar venta' }}
+            </button>
+          </footer>
+        </form>
+      </aside>
+    }
+  </div>
+  } @else {
+  <!-- Acceso: iniciar sesión / crear cuenta -->
+  <main class="gate">
+    <section class="gate-art" aria-hidden="true">
+      <div class="road"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="gate-art-text">
+        <div class="odo"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><em>km</em></div>
+        <h2>Kilómetro Cero</h2>
+        <p>Cada vehículo entra al patio con su VIN y sale con su venta registrada.</p>
+      </div>
+    </section>
+
+    <section class="gate-panel">
+      <div class="gate-inner">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" [attr.aria-selected]="!modoRegistro()" [class.on]="!modoRegistro()"
+                  (click)="cambiarModo(false)">Iniciar sesión</button>
+          <button type="button" role="tab" [attr.aria-selected]="modoRegistro()" [class.on]="modoRegistro()"
+                  (click)="cambiarModo(true)">Crear cuenta</button>
+        </div>
+
+        @if (modoRegistro()) {
+          <h1 class="gate-title">Crea tu cuenta de vendedor</h1>
+
+          <ol class="steps">
+            <li [class.current]="!cedulaValidada()" [class.done]="!!cedulaValidada()">
+              <span class="step-n">1</span>
+              <div class="step-body">
+                <h2>Valida tu cédula</h2>
+                @if (cedulaValidada(); as ced) {
+                  <p class="step-done">
+                    {{ ced }} validada
+                    <button type="button" class="link" (click)="cambiarCedulaRegistro()">Cambiar</button>
+                  </p>
+                } @else {
+                  <form class="stack" [formGroup]="cedulaRegistroForm" (ngSubmit)="validarCedulaRegistro()" novalidate>
+                    <label for="registroCedula" class="sr-only">Cédula de identidad</label>
+                    <div class="ced-input" [class.bad]="error(cedulaRegistroForm, 'cedula', 'La cédula')">
+                      <input id="registroCedula" type="text" inputmode="numeric" formControlName="cedula"
+                             placeholder="10 dígitos" maxlength="10" />
+                      <button type="submit" [disabled]="cedulaRegistroForm.invalid || validandoCedula()">
+                        {{ validandoCedula() ? 'Validando…' : 'Validar' }}
+                      </button>
+                    </div>
+                    @if (error(cedulaRegistroForm, 'cedula', 'La cédula'); as e) {
+                      <p class="hint hint-bad" role="alert">{{ e }}</p>
+                    } @else {
+                      <p class="hint">Sin una cédula válida no se puede crear la cuenta.</p>
+                    }
+                  </form>
+                }
+              </div>
+            </li>
+
+            <li [class.current]="!!cedulaValidada()" [class.locked]="!cedulaValidada()">
+              <span class="step-n">2</span>
+              <div class="step-body">
+                <h2>Completa tus datos</h2>
+                @if (cedulaValidada()) {
+                  <form class="stack" [formGroup]="registroForm" (ngSubmit)="registrarUsuario()" novalidate>
+                    <div class="field" [class.bad]="error(registroForm, 'nombre', 'El nombre')">
+                      <label for="registroNombre">Nombre completo</label>
+                      <input id="registroNombre" type="text" formControlName="nombre" maxlength="120" autocomplete="name" />
+                      @if (error(registroForm, 'nombre', 'El nombre'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+                    </div>
+                    <div class="field" [class.bad]="error(registroForm, 'username', 'El usuario')">
+                      <label for="registroUsername">Usuario</label>
+                      <input id="registroUsername" type="text" formControlName="username" maxlength="50" autocomplete="username" />
+                      @if (error(registroForm, 'username', 'El usuario', 'De 3 a 50 caracteres: letras, números, punto, guion o guion bajo.'); as e) {
+                        <p class="hint hint-bad">{{ e }}</p>
+                      } @else {
+                        <p class="hint">Letras, números, punto o guion. Mínimo 3.</p>
+                      }
+                    </div>
+                    <div class="field" [class.bad]="error(registroForm, 'password', 'La contraseña')">
+                      <label for="registroPassword">Contraseña</label>
+                      <input id="registroPassword" type="password" formControlName="password" autocomplete="new-password" />
+                      @if (error(registroForm, 'password', 'La contraseña'); as e) {
+                        <p class="hint hint-bad">{{ e }}</p>
+                      } @else {
+                        <p class="hint">Mínimo 8 caracteres.</p>
+                      }
+                    </div>
+                    <button type="submit" class="btn btn-asfalto btn-block" [disabled]="registroForm.invalid || procesandoAuth()">
+                      {{ procesandoAuth() ? 'Creando cuenta…' : 'Crear cuenta' }}
+                    </button>
+                  </form>
+                } @else {
+                  <p class="hint">Se habilita al validar la cédula.</p>
+                }
+              </div>
+            </li>
+          </ol>
+        } @else {
+          <h1 class="gate-title">Bienvenido al patio</h1>
+          <form class="stack" [formGroup]="loginForm" (ngSubmit)="iniciarSesion()" novalidate>
+            <div class="field" [class.bad]="error(loginForm, 'username', 'El usuario')">
+              <label for="loginUsername">Usuario</label>
+              <input id="loginUsername" type="text" formControlName="username" autocomplete="username" />
+              @if (error(loginForm, 'username', 'El usuario'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <div class="field" [class.bad]="error(loginForm, 'password', 'La contraseña')">
+              <label for="loginPassword">Contraseña</label>
+              <input id="loginPassword" type="password" formControlName="password" autocomplete="current-password" />
+              @if (error(loginForm, 'password', 'La contraseña'); as e) { <p class="hint hint-bad">{{ e }}</p> }
+            </div>
+            <button type="submit" class="btn btn-asfalto btn-block" [disabled]="loginForm.invalid || procesandoAuth()">
+              {{ procesandoAuth() ? 'Entrando…' : 'Entrar' }}
+            </button>
+          </form>
+        }
+
+        @if (errorLogin()) {
+          <p class="gate-error" role="alert">{{ errorLogin() }}</p>
+        }
+      </div>
+    </section>
+  </main>
+  }
+}
+
+<!-- Avisos -->
+<div class="toasts" aria-live="polite">
+  @if (mensajeExito()) {
+    <div class="toast toast-ok" role="status">
+      <span>{{ mensajeExito() }}</span>
+      <button type="button" class="icon-btn" (click)="mensajeExito.set(null)" aria-label="Cerrar aviso">×</button>
+    </div>
+  }
+  @if (mensajeError()) {
+    <div class="toast toast-bad" role="alert">
+      <span>{{ mensajeError() }}</span>
+      <button type="button" class="icon-btn" (click)="mensajeError.set(null)" aria-label="Cerrar aviso">×</button>
+    </div>
+  }
+</div>

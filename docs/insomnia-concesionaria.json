@@ -1,0 +1,698 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-10T12:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v10",
+  "resources": [
+    {
+      "_id": "wrk_km0",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Kilómetro Cero · Concesionaria REST + SOAP",
+      "description": "Colección de pruebas del Proyecto Personal LP2.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_km0",
+      "name": "Base",
+      "data": {
+        "base_url": "http://localhost:8080"
+      }
+    },
+    {
+      "_id": "fld_rest",
+      "_type": "request_group",
+      "parentId": "wrk_km0",
+      "name": "REST /api/v1 (JWT)",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_soap",
+      "_type": "request_group",
+      "parentId": "wrk_km0",
+      "name": "SOAP /ws (RutaAndina Importaciones)",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_login",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "01 Login (devuelve el JWT)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/auth/login",
+      "description": "Las demás peticiones REST toman el token de esta respuesta ($.token). Ejecútala primero.",
+      "metaSortKey": 1,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"username\": \"carla.mena\",\n  \"password\": \"Concesionaria2026\"\n}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_sesion",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "02 Sesión actual",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/auth/sesion",
+      "description": "",
+      "metaSortKey": 2,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_sin_token",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "03 Sin token → 401",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 3,
+      "headers": [],
+      "body": {},
+      "authentication": {}
+    },
+    {
+      "_id": "req_marcas",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "04 Marcas (tabla relacionada)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/marcas",
+      "description": "",
+      "metaSortKey": 4,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_listar",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "05 Listar vehículos (paginado, X-Total-Count)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/vehiculos?pagina=0&tamano=20",
+      "description": "",
+      "metaSortKey": 5,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_filtrar",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "06 Buscar y filtrar por marca y estado",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/vehiculos?buscar=corolla&marca=1&estado=DISPONIBLE",
+      "description": "",
+      "metaSortKey": 6,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_crear",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "07 Crear vehículo → 201 + Location",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 7,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vin\": \"JTDKB20U793512345\",\n  \"placa\": \"\",\n  \"marcaId\": 1,\n  \"modelo\": \"Corolla Cross\",\n  \"anio\": 2026,\n  \"color\": \"Blanco perla\",\n  \"kilometraje\": 0,\n  \"precio\": 31990.0,\n  \"fechaIngreso\": \"2026-12-01\",\n  \"estado\": \"DISPONIBLE\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_obtener",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "08 Obtener vehículo por id",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/vehiculos/1",
+      "description": "",
+      "metaSortKey": 8,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_actualizar",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "09 Actualizar vehículo",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/api/v1/vehiculos/9",
+      "description": "",
+      "metaSortKey": 9,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vin\": \"93YU3Z1RKFM233079\",\n  \"placa\": \"IBD-5520\",\n  \"marcaId\": 9,\n  \"modelo\": \"Duster\",\n  \"anio\": 2022,\n  \"color\": \"Verde\",\n  \"kilometraje\": 55500,\n  \"precio\": 15490.0,\n  \"fechaIngreso\": \"2026-04-11\",\n  \"estado\": \"RESERVADO\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_invalido",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "10 Datos inválidos → 400 con campos",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 10,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vin\": \"ABC123\",\n  \"placa\": \"PB-12\",\n  \"marcaId\": null,\n  \"modelo\": \"\",\n  \"anio\": 1985,\n  \"color\": \"123\",\n  \"kilometraje\": -5,\n  \"precio\": 0,\n  \"fechaIngreso\": \"2030-01-01\",\n  \"estado\": \"VENDIDO\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_duplicado",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "11 VIN repetido → 409",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 11,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vin\": \"KNAJV3KHWMG993518\",\n  \"placa\": \"\",\n  \"marcaId\": 1,\n  \"modelo\": \"Corolla Cross\",\n  \"anio\": 2026,\n  \"color\": \"Blanco perla\",\n  \"kilometraje\": 0,\n  \"precio\": 31990.0,\n  \"fechaIngreso\": \"2026-12-01\",\n  \"estado\": \"DISPONIBLE\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_json",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "12 JSON mal formado → 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 12,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{ \"vin\": \"JTDKB20U793512345\", "
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_fecha",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "13 Fecha imposible → 400 en fechaIngreso",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/vehiculos",
+      "description": "",
+      "metaSortKey": 13,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vin\": \"JTDKB20U793512345\",\n  \"placa\": \"\",\n  \"marcaId\": 1,\n  \"modelo\": \"Corolla Cross\",\n  \"anio\": 2026,\n  \"color\": \"Blanco perla\",\n  \"kilometraje\": 0,\n  \"precio\": 31990.0,\n  \"fechaIngreso\": \"2026-02-30\",\n  \"estado\": \"DISPONIBLE\"\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_404",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "14 Vehículo inexistente → 404",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/vehiculos/999999",
+      "description": "",
+      "metaSortKey": 14,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_venta",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "15 Registrar venta (transacción) → 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/ventas",
+      "description": "Guarda la venta y marca el vehículo como VENDIDO en una sola transacción (todo o nada).",
+      "metaSortKey": 15,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vehiculoId\": 1,\n  \"compradorCedula\": \"1712345675\",\n  \"compradorNombre\": \"Andrea Salinas Mora\",\n  \"fechaVenta\": \"2026-12-10\",\n  \"precioFinal\": 27500.0\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_venta_rep",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "16 Vender otra vez el mismo vehículo → 409",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/ventas",
+      "description": "",
+      "metaSortKey": 16,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vehiculoId\": 1,\n  \"compradorCedula\": \"0926687856\",\n  \"compradorNombre\": \"Pedro Cando Ruiz\",\n  \"fechaVenta\": \"2026-12-10\",\n  \"precioFinal\": 27000.0\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_venta_ced",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "17 Cédula del comprador inválida → 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/ventas",
+      "description": "",
+      "metaSortKey": 17,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"vehiculoId\": 2,\n  \"compradorCedula\": \"1234567890\",\n  \"compradorNombre\": \"Pedro Cando Ruiz\",\n  \"fechaVenta\": \"2026-12-10\",\n  \"precioFinal\": 16000.0\n}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_ventas",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "18 Listar ventas",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/ventas?pagina=0&tamano=20",
+      "description": "",
+      "metaSortKey": 18,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_eliminar_vendido",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "19 Eliminar un vehículo vendido → 409",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/v1/vehiculos/1",
+      "description": "",
+      "metaSortKey": 19,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_eliminar",
+      "_type": "request",
+      "parentId": "fld_rest",
+      "name": "20 Eliminar vehículo → 204",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/v1/vehiculos/10",
+      "description": "",
+      "metaSortKey": 20,
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login', 'b64::JC50b2tlbg==::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_wsdl",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "00 WSDL",
+      "method": "GET",
+      "url": "{{ _.base_url }}/ws/concesionaria.wsdl",
+      "description": "",
+      "metaSortKey": 102,
+      "headers": [],
+      "body": {},
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_marcas",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "01 ListarMarcas",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 103,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ListarMarcasRequest/>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_consultar",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "02 ConsultarVehiculoPorVin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 104,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ConsultarVehiculoPorVinRequest>\n      <kc:vin>KNAJV3KHWMG993518</kc:vin>\n    </kc:ConsultarVehiculoPorVinRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_noexiste",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "03 VIN no registrado → SOAP Fault",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 105,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ConsultarVehiculoPorVinRequest>\n      <kc:vin>JTDZZ99ZZ99999999</kc:vin>\n    </kc:ConsultarVehiculoPorVinRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_registrar",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "04 RegistrarVehiculo (origen IMPORTADORA)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 106,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:RegistrarVehiculoRequest>\n      <kc:vehiculo>\n        <kc:vin>KNAPH81BDT7123456</kc:vin>\n        <kc:marca>Kia</kc:marca>\n        <kc:modelo>Seltos</kc:modelo>\n        <kc:anio>2026</kc:anio>\n        <kc:color>Rojo</kc:color>\n        <kc:kilometraje>0</kc:kilometraje>\n        <kc:precio>29990.00</kc:precio>\n        <kc:fechaIngreso>2026-12-05</kc:fechaIngreso>\n      </kc:vehiculo>\n    </kc:RegistrarVehiculoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_invalido",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "05 RegistrarVehiculo con año inválido → SOAP Fault",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 107,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:RegistrarVehiculoRequest>\n      <kc:vehiculo>\n        <kc:vin>KNAPH81BDT7123457</kc:vin>\n        <kc:marca>Kia</kc:marca>\n        <kc:modelo>Seltos</kc:modelo>\n        <kc:anio>dos mil</kc:anio>\n        <kc:color>Rojo</kc:color>\n        <kc:kilometraje>0</kc:kilometraje>\n        <kc:precio>29990.00</kc:precio>\n        <kc:fechaIngreso>2026-12-05</kc:fechaIngreso>\n      </kc:vehiculo>\n    </kc:RegistrarVehiculoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_marca",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "06 Marca fuera del catálogo → SOAP Fault",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 108,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:RegistrarVehiculoRequest>\n      <kc:vehiculo>\n        <kc:vin>KNAPH81BDT7123458</kc:vin>\n        <kc:marca>Ferrari</kc:marca>\n        <kc:modelo>Seltos</kc:modelo>\n        <kc:anio>2026</kc:anio>\n        <kc:color>Rojo</kc:color>\n        <kc:kilometraje>0</kc:kilometraje>\n        <kc:precio>29990.00</kc:precio>\n        <kc:fechaIngreso>2026-12-05</kc:fechaIngreso>\n      </kc:vehiculo>\n    </kc:RegistrarVehiculoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_dup",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "07 VIN duplicado → SOAP Fault",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 109,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:RegistrarVehiculoRequest>\n      <kc:vehiculo>\n        <kc:vin>KNAJV3KHWMG993518</kc:vin>\n        <kc:marca>Kia</kc:marca>\n        <kc:modelo>Seltos</kc:modelo>\n        <kc:anio>2026</kc:anio>\n        <kc:color>Rojo</kc:color>\n        <kc:kilometraje>0</kc:kilometraje>\n        <kc:precio>29990.00</kc:precio>\n        <kc:fechaIngreso>2026-12-05</kc:fechaIngreso>\n      </kc:vehiculo>\n    </kc:RegistrarVehiculoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_listar",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "08 ListarVehiculos (paginado)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 110,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ListarVehiculosRequest>\n      <kc:pagina>0</kc:pagina>\n      <kc:tamano>5</kc:tamano>\n    </kc:ListarVehiculosRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_tablas",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "09 ListarTablasImportacion",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 111,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ListarTablasImportacionRequest/>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_importar",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "10 IniciarImportacion (CSV en Base64)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "3 filas: 2 válidas y 1 con un VIN que tiene la letra O. ConsultarImportacion toma el id de esta respuesta.",
+      "metaSortKey": 112,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:IniciarImportacionRequest>\n      <kc:tabla>vehiculo</kc:tabla>\n      <kc:nombreArchivo>prueba.csv</kc:nombreArchivo>\n      <kc:contenido>dmluLHBsYWNhLG1hcmNhLG1vZGVsbyxhbmlvLGNvbG9yLGtpbG9tZXRyYWplLHByZWNpbyxmZWNoYV9pbmdyZXNvLGVzdGFkbwo5QkdLUzQ4VTBUQjEyMzQ1NiwsQ2hldnJvbGV0LFRyYWNrZXIsMjAyNixBenVsLDAsMjU5OTAuMDAsMjAyNi0xMi0wMSxESVNQT05JQkxFCkxHV0VGNEE1MFRINjU0MzIxLFBEQS0xMTg4LEdyZWF0IFdhbGwsUG9lciwyMDIzLE5lZ3JvLDMxMDAwLDI0OTkwLjAwLDIwMjYtMTEtMTUsCkpURFpaMTFaWjExMTExMTFPLCxUb3lvdGEsWWFyaXMsMjAyNixHcmlzLDAsMTk5OTAuMDAsMjAyNi0xMi0wMSwK</kc:contenido>\n    </kc:IniciarImportacionRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_estado",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "11 ConsultarImportacion",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "El id (UUID) se toma de la respuesta de IniciarImportacion. Ejecuta esa petición primero.",
+      "metaSortKey": 113,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ConsultarImportacionRequest>\n      <kc:id>{% response 'body', 'req_s_importar', 'b64::Ly8qW2xvY2FsLW5hbWUoKT0naW1wb3J0YWNpb24nXS8qW2xvY2FsLW5hbWUoKT0naWQnXQ==::46b', 'never', 60 %}</kc:id>\n    </kc:ConsultarImportacionRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_s_lista",
+      "_type": "request",
+      "parentId": "fld_soap",
+      "name": "12 ListarImportaciones",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ws",
+      "description": "",
+      "metaSortKey": 114,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "text/xml; charset=utf-8"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:kc=\"http://uio.edu/concesionaria/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <kc:ListarImportacionesRequest/>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "authentication": {}
+    }
+  ]
+}

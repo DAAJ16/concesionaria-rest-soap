@@ -1,0 +1,19 @@
+# Secretos locales
+.env
+
+# Compilación
+target/
+node_modules/
+.angular/
+dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Front compilado (se genera con "npm run build" en frontend/)
+src/main/resources/static/
+
+# Registros
+*.log

@@ -1,0 +1,179 @@
+<header class="top">
+  <div class="top-in">
+    <div class="firma">
+      <span class="firma-logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><path class="lleno" d="M4 31 15 14l6 9 4-5 11 13z"/><path d="M3 35h34"/><path d="M11 35l3-4M20 35l3-4M29 35l3-4"/></svg>
+      </span>
+      <div>
+        <strong>RutaAndina</strong>
+        <span>Importaciones · vehículos nuevos para concesionarios</span>
+      </div>
+    </div>
+    <div class="integracion">
+      <span class="punto" aria-hidden="true"></span>
+      Integración con Kilómetro Cero · SOAP
+    </div>
+  </div>
+  <nav class="pestanas" aria-label="Operaciones">
+    <button type="button" [class.on]="vista() === 'consultar'" (click)="cambiarVista('consultar')">Consultar por VIN</button>
+    <button type="button" [class.on]="vista() === 'registrar'" (click)="cambiarVista('registrar')">Enviar vehículo</button>
+    <button type="button" [class.on]="vista() === 'csv'" (click)="cambiarVista('csv')">Carga masiva CSV</button>
+  </nav>
+</header>
+
+<main class="contenido">
+  @switch (vista()) {
+    @case ('consultar') {
+      <section class="tarjeta">
+        <h1>Consultar un vehículo en la concesionaria</h1>
+        <p class="sub">Operación SOAP <code>ConsultarVehiculoPorVin</code>: confirma si un vehículo enviado ya está en el inventario y en qué estado.</p>
+        <form class="fila" [formGroup]="consultaForm" (ngSubmit)="consultar()">
+          <div class="campo">
+            <label for="vinConsulta">VIN</label>
+            <input id="vinConsulta" class="mono" type="text" maxlength="20" formControlName="vin" placeholder="Ej.: KNAJV3KHWMG993518" />
+            @if (falta('consulta', 'vin')) { <span class="error">Escribe el VIN a consultar.</span> }
+          </div>
+          <button type="submit" class="boton" [disabled]="enviando()">{{ enviando() ? 'Consultando…' : 'Consultar' }}</button>
+        </form>
+
+        @if (consulta(); as r) {
+          <div class="resultado" [class.mal]="!r.ok" role="status">
+            @if (r.vehiculo; as v) {
+              <h2>{{ v.marca }} {{ v.modelo }} {{ v.anio }}</h2>
+              <dl>
+                <div><dt>N.º en la concesionaria</dt><dd>{{ v.id }}</dd></div>
+                <div><dt>VIN</dt><dd class="mono">{{ v.vin }}</dd></div>
+                <div><dt>Placa</dt><dd>{{ v.placa || 'Sin placa' }}</dd></div>
+                <div><dt>Estado</dt><dd>{{ textoEstado(v.estado) }}</dd></div>
+                <div><dt>Precio</dt><dd>{{ v.precio | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+                <div><dt>Ingreso</dt><dd>{{ v.fechaIngreso }}</dd></div>
+                <div><dt>Color · km</dt><dd>{{ v.color }} · {{ v.kilometraje | number }} km</dd></div>
+                <div><dt>Origen</dt><dd><span class="etiqueta-origen">{{ textoOrigen(v.origen) }}</span></dd></div>
+              </dl>
+            } @else {
+              <strong>SOAP Fault</strong>
+              <p>{{ r.mensaje }}</p>
+            }
+          </div>
+        }
+      </section>
+    }
+    @case ('registrar') {
+      <section class="tarjeta">
+        <h1>Enviar un vehículo a la concesionaria</h1>
+        <p class="sub">
+          Operación SOAP <code>RegistrarVehiculo</code>. El vehículo aparece en el inventario con origen
+          <em>RutaAndina</em>. Si un dato no cumple las reglas de la concesionaria, la respuesta es un SOAP Fault.
+        </p>
+        @if (errorMarcas(); as e) {
+          <div class="resultado mal" role="alert">
+            <strong>No se pudo leer el catálogo de marcas (ListarMarcas)</strong>
+            <p>{{ e }} <button type="button" class="enlace" (click)="cargarMarcas()">Reintentar</button></p>
+          </div>
+        }
+        <form class="rejilla" [formGroup]="registroForm" (ngSubmit)="registrar()">
+          <div class="campo">
+            <label for="vin">VIN</label>
+            <input id="vin" class="mono" type="text" formControlName="vin" placeholder="17 caracteres" />
+            @if (falta('registro', 'vin')) { <span class="error">El VIN es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="marca">Marca</label>
+            <select id="marca" formControlName="marca">
+              <option value="" disabled>Elige una marca</option>
+              @for (m of marcas(); track m.id) { <option [value]="m.nombre">{{ m.nombre }} · {{ m.paisOrigen }}</option> }
+            </select>
+            @if (falta('registro', 'marca')) { <span class="error">La marca es obligatoria.</span> }
+          </div>
+          <div class="campo">
+            <label for="modelo">Modelo</label>
+            <input id="modelo" type="text" formControlName="modelo" />
+            @if (falta('registro', 'modelo')) { <span class="error">El modelo es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="anio">Año</label>
+            <input id="anio" type="text" inputmode="numeric" formControlName="anio" />
+            @if (falta('registro', 'anio')) { <span class="error">El año es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="color">Color</label>
+            <input id="color" type="text" formControlName="color" />
+            @if (falta('registro', 'color')) { <span class="error">El color es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="placa">Placa <small>(opcional: los nuevos llegan sin placa)</small></label>
+            <input id="placa" class="mono" type="text" formControlName="placa" placeholder="ABC-1234" />
+          </div>
+          <div class="campo">
+            <label for="kilometraje">Kilometraje</label>
+            <input id="kilometraje" type="text" inputmode="numeric" formControlName="kilometraje" />
+            @if (falta('registro', 'kilometraje')) { <span class="error">El kilometraje es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="precio">Precio (USD)</label>
+            <input id="precio" type="text" inputmode="decimal" formControlName="precio" placeholder="24990.00" />
+            @if (falta('registro', 'precio')) { <span class="error">El precio es obligatorio.</span> }
+          </div>
+          <div class="campo">
+            <label for="fechaIngreso">Fecha de entrega</label>
+            <input id="fechaIngreso" type="date" formControlName="fechaIngreso" />
+            @if (falta('registro', 'fechaIngreso')) { <span class="error">La fecha es obligatoria.</span> }
+          </div>
+          <div class="acciones">
+            <button type="submit" class="boton" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Enviar a la concesionaria' }}</button>
+          </div>
+        </form>
+
+        @if (registro(); as r) {
+          <div class="resultado" [class.mal]="!r.ok" role="status">
+            @if (r.vehiculo; as v) {
+              <strong>{{ r.mensaje }}</strong>
+              <p>
+                {{ v.marca }} {{ v.modelo }} {{ v.anio }} · VIN <span class="mono">{{ v.vin }}</span> · origen {{ textoOrigen(v.origen) }}.
+                Ábrelo en <a [href]="urlConcesionaria" target="_blank" rel="noopener">Kilómetro Cero</a>.
+              </p>
+            } @else {
+              <strong>SOAP Fault: la concesionaria rechazó el vehículo</strong>
+              <p>{{ r.mensaje }}</p>
+            }
+          </div>
+        }
+      </section>
+    }
+    @case ('csv') {
+      <section class="tarjeta tarjeta-csv">
+        <app-carga-csv />
+      </section>
+    }
+  }
+
+  <!-- Bitácora de mensajes SOAP -->
+  <section class="bitacora" aria-label="Mensajes SOAP">
+    <header>
+      <h2>Mensajes SOAP</h2>
+      <span>Últimos sobres enviados a <code>/ws</code> (contrato: <a href="/ws/concesionaria.wsdl" target="_blank" rel="noopener">concesionaria.wsdl</a>)</span>
+      @if (bitacora.mensajes().length) {
+        <button type="button" class="enlace" (click)="bitacora.limpiar()">Limpiar</button>
+      }
+    </header>
+    @for (m of bitacora.mensajes(); track m.fecha) {
+      <details [class.mal]="m.fault">
+        <summary>
+          <span class="op">{{ m.operacion }}</span>
+          <span class="est">HTTP {{ m.estado }}{{ m.fault ? ' · Fault' : '' }}</span>
+          <time>{{ m.fecha | date: 'HH:mm:ss' }}</time>
+        </summary>
+        <div class="xml">
+          <div><h3>Petición</h3><pre>{{ m.peticion }}</pre></div>
+          <div><h3>Respuesta</h3><pre>{{ m.respuesta }}</pre></div>
+        </div>
+      </details>
+    } @empty {
+      <p class="vacio">Aún no se ha enviado ningún mensaje.</p>
+    }
+  </section>
+</main>
+
+<footer class="pie">
+  RutaAndina Importaciones es un sistema externo simulado para la práctica: se comunica con Kilómetro Cero solo por SOAP.
+</footer>

@@ -1,0 +1,315 @@
+/*
+ * RutaAndina Importaciones (sistema externo simulado).
+ * Paleta propia, distinta de la concesionaria: azul de cordillera, cobre de contenedor y
+ * mostaza de señalética portuaria. Tipografía Barlow (rótulos de carga).
+ */
+:root {
+  --ruta: #1e4f6e;
+  --ruta-900: #10283a;
+  --ruta-700: #2b6488;
+  --ruta-100: #d6e4ee;
+  --ruta-50: #edf3f8;
+
+  --cobre: #d0612b;
+  --cobre-700: #a94b1d;
+  --cobre-50: #fbede4;
+
+  --mostaza: #e3a92f;
+  --mostaza-50: #fbf2dc;
+
+  --arena: #f2f1ed;
+  --papel: #fffefb;
+  --tinta: #1d2327;
+  --tinta-2: #4f585f;
+  --tinta-3: #838b91;
+  --linea: #dcdcd5;
+
+  --ok: #2b7a4b;
+  --ok-50: #e3f2e8;
+  --bad: #b3261e;
+  --bad-50: #fdecea;
+
+  --font: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --t-xs: 0.8rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.563rem;
+  --t-2xl: 2.441rem;
+  --t-3xl: 3.052rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--arena);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cifras alineadas solo donde hay números (en esta fuente también ensancha la puntuación) */
+input,
+table,
+.ced,
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ruta-700);
+}
+
+::selection {
+  background: var(--mostaza);
+  color: var(--tinta);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mostaza);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font-size: var(--t-sm);
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-cobre {
+  background: var(--cobre);
+  color: #fff;
+}
+
+.btn-cobre:hover:not(:disabled) {
+  background: var(--cobre-700);
+}
+
+.btn-ruta {
+  background: var(--ruta);
+  color: #fff;
+}
+
+.btn-ruta:hover:not(:disabled) {
+  background: var(--ruta-900);
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: var(--linea);
+  color: var(--ruta);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  border-color: var(--ruta);
+  background: var(--ruta-50);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--bad);
+  border-color: transparent;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--bad-50);
+}
+
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: var(--t-xs);
+}
+
+.btn-block {
+  width: 100%;
+  padding-block: 0.85rem;
+  font-size: var(--t-md);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+
+.icon-btn:hover {
+  background: rgba(22, 26, 46, 0.08);
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--ruta-700);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Campos ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: var(--t-sm);
+  font-weight: 650;
+  color: var(--tinta);
+}
+
+.field .opt {
+  font-weight: 400;
+  color: var(--tinta-3);
+}
+
+.field input,
+.ced-input input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid var(--linea);
+  border-radius: 8px;
+  background: var(--papel);
+  font-size: var(--t-md);
+  transition: border-color 0.15s ease;
+}
+
+.field input:hover,
+.ced-input input:hover {
+  border-color: var(--tinta-3);
+}
+
+.field input:focus,
+.ced-input input:focus {
+  outline: none;
+  border-color: var(--ruta);
+  box-shadow: 0 0 0 3px var(--ruta-100);
+}
+
+.hint {
+  font-size: var(--t-xs);
+  color: var(--tinta-3);
+}
+
+.hint-ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.hint-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* Cédula: campo + botón unidos */
+.ced-input {
+  display: flex;
+}
+
+.ced-input input {
+  border-radius: 8px 0 0 8px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+
+.ced-input button {
+  padding: 0 1rem;
+  border: 1.5px solid var(--ruta);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  background: var(--ruta);
+  color: #fff;
+  font-size: var(--t-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ced-input button:hover:not(:disabled) {
+  background: var(--ruta-900);
+}
+
+.ced-input button:disabled {
+  opacity: 0.6;
+}
+
+.ced-input.ok input {
+  border-color: var(--ok);
+  background: var(--ok-50);
+}
+
+.ced-input.bad input {
+  border-color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+h1, h2, h3 {
+  font-family: var(--font-titulo);
+  letter-spacing: -0.01em;
+}
