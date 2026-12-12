@@ -201,8 +201,9 @@ SELECT username, substring(password_hash, 8, 22) AS sal FROM usuarios;
    BCrypt de coste menor a 10. `AdministradorInicial` hace lo mismo con `admin` al arrancar.
 4. `Pbkdf2PasswordHasher` ya no es un bean: solo verifica hashes antiguos.
 
-La carga masiva de `usuarios` acepta hashes BCrypt (coste 04 a 31) y los PBKDF2 anteriores, nunca
-claves en texto plano.
+La carga masiva de `usuarios` acepta hashes BCrypt de coste 04 a 12 y los PBKDF2 anteriores, nunca
+claves en texto plano. El tope de coste también se aplica al verificar: un hash de coste mayor no se
+calcula (cada punto duplica el tiempo y un coste 31 bloquearía el servidor en cada login).
 
 **Cierre de sesión por inactividad (20 s).** `InactividadService` (front) escucha `mousemove`,
 `mousedown`, `click`, `keydown`, `scroll`, `wheel` y `touchstart`, en fase de captura para incluir

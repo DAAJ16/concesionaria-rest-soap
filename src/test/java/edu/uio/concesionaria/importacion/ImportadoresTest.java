@@ -59,9 +59,11 @@ class ImportadoresTest {
         var ok = usuarios.validar(Map.of("username", "ana.torres", "password_hash", bcrypt, "nombre_completo", "Ana Torres",
                 "rol", "ADMIN", "cedula", "1710034065", "creado_en", ""));
         assertEquals(bcrypt, ok.usuario().passwordHash());
-        String coste99 = "$2a$99$" + bcrypt.substring(7);
-        assertThrows(DatoInvalidoException.class, () -> usuarios.validar(Map.of("username", "ana", "password_hash", coste99,
-                "nombre_completo", "Ana", "rol", "", "cedula", "1710034065", "creado_en", "")));
+        for (String coste : new String[] {"99", "31", "13", "03"}) {
+            String fuera = "$2a$" + coste + "$" + bcrypt.substring(7);
+            assertThrows(DatoInvalidoException.class, () -> usuarios.validar(Map.of("username", "ana", "password_hash", fuera,
+                    "nombre_completo", "Ana", "rol", "", "cedula", "1710034065", "creado_en", "")), "coste " + coste);
+        }
     }
 
     @Test

@@ -100,9 +100,9 @@ public class UsuarioImportador implements ImportadorTabla<UsuarioImportador.Fila
     private static void validarHash(String hash) {
         Matcher bcrypt = BcryptPasswordHasher.FORMATO.matcher(hash);
         if (bcrypt.matches()) {
-            int coste = Integer.parseInt(bcrypt.group(1));
-            if (coste < 4 || coste > 31) {
-                throw new DatoInvalidoException("password_hash BCrypt tiene coste " + coste + "; debe estar entre 04 y 31.");
+            if (!BcryptPasswordHasher.costeAceptable(hash)) {
+                throw new DatoInvalidoException("password_hash BCrypt tiene coste " + bcrypt.group(1)
+                        + "; debe estar entre 04 y " + BcryptPasswordHasher.COSTE_MAXIMO + ".");
             }
             return;
         }

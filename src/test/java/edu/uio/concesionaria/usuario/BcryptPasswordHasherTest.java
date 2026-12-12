@@ -46,6 +46,20 @@ class BcryptPasswordHasherTest {
     }
 
     @Test
+    void noVerificaHashesConCosteExcesivo() {
+        String h = hasher.hash("Concesionaria2026");
+        // Mismo hash con coste 31: verificarlo tardaría días, así que se rechaza sin calcular.
+        String coste31 = "$2a$31$" + h.substring(7);
+        long inicio = System.nanoTime();
+        assertFalse(hasher.matches("Concesionaria2026", coste31));
+        assertTrue(System.nanoTime() - inicio < 1_000_000_000L, "debe rechazarse al instante");
+        assertFalse(BcryptPasswordHasher.costeAceptable(coste31));
+        assertFalse(BcryptPasswordHasher.costeAceptable("$2a$13$" + h.substring(7)));
+        assertTrue(BcryptPasswordHasher.costeAceptable("$2a$12$" + h.substring(7)));
+        assertTrue(BcryptPasswordHasher.costeAceptable(h));
+    }
+
+    @Test
     void rechazaClavesDeMasDe72Bytes() {
         String larga = "ñ".repeat(37); // 74 bytes en UTF-8
         assertFalse(BcryptPasswordHasher.longitudValida(larga));
