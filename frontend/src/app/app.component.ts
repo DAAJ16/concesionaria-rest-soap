@@ -8,6 +8,7 @@ import { VehiculoService } from './services/vehiculo.service';
 import { VentaService } from './services/venta.service';
 import { AuthService } from './services/auth.service';
 import { TokenService } from './services/token.service';
+import { InactividadService } from './services/inactividad.service';
 import { ApiError, Marca } from './models/api.model';
 import { EstadoVehiculo, Origen, VehiculoRequest, VehiculoResponse } from './models/vehiculo.model';
 import { VentaResponse } from './models/venta.model';
@@ -19,6 +20,7 @@ import {
 
 const TAMANO_PAGINA = 20;
 const FECHA_MINIMA = '2000-01-01';
+const MENSAJE_INACTIVIDAD = 'La sesión se cerró por 20 segundos de inactividad. Inicia sesión de nuevo.';
 
 type Vista = 'inventario' | 'ventas';
 
@@ -40,6 +42,7 @@ export class AppComponent implements OnInit {
   private readonly ventaService = inject(VentaService);
   private readonly authService = inject(AuthService);
   private readonly tokens = inject(TokenService);
+  private readonly inactividad = inject(InactividadService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -64,7 +67,7 @@ export class AppComponent implements OnInit {
   readonly registroForm = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     username: ['', [Validators.required, Validators.pattern(PATRON_USUARIO)]],
-    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(100)]]
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]]
   });
 
   readonly vehiculoForm = this.fb.group({
@@ -146,6 +149,7 @@ export class AppComponent implements OnInit {
         this.salir('Tu sesión expiró. Inicia sesión de nuevo.');
       }
     });
+    this.destroyRef.onDestroy(() => this.inactividad.detener());
   }
 
   ngOnInit(): void {
@@ -170,6 +174,12 @@ export class AppComponent implements OnInit {
 
     if (!this.authService.hayToken()) {
       this.verificandoSesion.set(false);
+      return;
+    }
+    // Recargar la página no revive una sesión que ya había pasado el límite de inactividad.
+    if (this.inactividad.vencioAntesDeRecargar()) {
+      this.verificandoSesion.set(false);
+      this.salir(MENSAJE_INACTIVIDAD, true);
       return;
     }
     this.authService.sesion().subscribe({
@@ -566,9 +576,16 @@ export class AppComponent implements OnInit {
     this.vista.set('inventario');
     this.cargarVehiculos();
     this.vehiculoService.marcas().subscribe({ next: (m) => this.marcas.set(m) });
+    this.inactividad.iniciar(() => this.salir(MENSAJE_INACTIVIDAD, true));
   }
 
-  private salir(mensaje: string): void {
+  /**
+   * Único cierre de sesión (botón, token vencido o inactividad): revoca y borra el token y
+   * vuelve a la pantalla de acceso. Con enPantallaDeAcceso el mensaje queda fijo en esa
+   * pantalla, porque quien estuvo inactivo no alcanzaría a ver un aviso temporal.
+   */
+  private salir(mensaje: string, enPantallaDeAcceso = false): void {
+    this.inactividad.detener();
     this.authService.cerrarSesion();
     this.usuarioActual.set(null);
     this.panelVehiculo.set(false);
@@ -577,7 +594,13 @@ export class AppComponent implements OnInit {
     this.totalVehiculos.set(0);
     this.ventas.set([]);
     this.vehiculoConsultado.set(null);
-    this.mostrarAlertaExito(mensaje);
+    this.loginForm.reset();
+    if (enPantallaDeAcceso) {
+      this.modoRegistro.set(false);
+      this.errorLogin.set(mensaje);
+    } else {
+      this.mostrarAlertaExito(mensaje);
+    }
   }
 
   /** Pone en cada campo el error que devolvió el backend. Devuelve true si marcó alguno. */

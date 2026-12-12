@@ -40,7 +40,7 @@ erDiagram
     USUARIOS {
         BIGINT id PK "GENERATED ALWAYS AS IDENTITY"
         VARCHAR(50) username UK "CHECK formato"
-        VARCHAR(255) password_hash "CHECK pbkdf2_sha256"
+        VARCHAR(255) password_hash "CHECK bcrypt (o pbkdf2 anterior)"
         VARCHAR(120) nombre_completo "CHECK no vacío"
         VARCHAR(20) rol "CHECK VENDEDOR | JEFE_VENTAS | ADMIN"
         CHAR(10) cedula UK "CHECK 10 dígitos"

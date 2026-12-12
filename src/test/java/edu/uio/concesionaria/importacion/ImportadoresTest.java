@@ -54,7 +54,18 @@ class ImportadoresTest {
     }
 
     @Test
-    void usuarioExigeHashPbkdf2YFechaValida() {
+    void usuarioAceptaHashBcryptYRechazaCosteFueraDeRango() {
+        String bcrypt = new edu.uio.concesionaria.usuario.service.BcryptPasswordHasher().hash("Concesionaria2026");
+        var ok = usuarios.validar(Map.of("username", "ana.torres", "password_hash", bcrypt, "nombre_completo", "Ana Torres",
+                "rol", "ADMIN", "cedula", "1710034065", "creado_en", ""));
+        assertEquals(bcrypt, ok.usuario().passwordHash());
+        String coste99 = "$2a$99$" + bcrypt.substring(7);
+        assertThrows(DatoInvalidoException.class, () -> usuarios.validar(Map.of("username", "ana", "password_hash", coste99,
+                "nombre_completo", "Ana", "rol", "", "cedula", "1710034065", "creado_en", "")));
+    }
+
+    @Test
+    void usuarioAceptaHashPbkdf2AnteriorYExigeFechaValida() {
         String hash = "pbkdf2_sha256$310000$XmUePSjtP1j71fbxZzpDVA==$eU1sVoxhmqU/2oglS/lFG0ns6kgKJMBbE9ymzSNTZeA=";
         var ok = usuarios.validar(Map.of("username", "Ana.Torres", "password_hash", hash, "nombre_completo", "Ana Torres",
                 "rol", "", "cedula", "1710034065", "creado_en", "2025-03-01 08:30:00"));

@@ -106,7 +106,7 @@
     <text x="348" y="78" text-anchor="end" fill="#8a8f99" font-size="11">CK formato</text>
     <text x="12" y="102"><tspan font-weight="700" fill="#5b6470"></tspan></text>
     <text x="54" y="102">password_hash  <tspan fill="#5b6470">VARCHAR(255)</tspan></text>
-    <text x="348" y="102" text-anchor="end" fill="#8a8f99" font-size="11">CK pbkdf2_sha256</text>
+    <text x="348" y="102" text-anchor="end" fill="#8a8f99" font-size="11">CK bcrypt $2a$</text>
     <text x="12" y="126"><tspan font-weight="700" fill="#5b6470"></tspan></text>
     <text x="54" y="126">nombre_completo  <tspan fill="#5b6470">VARCHAR(120)</tspan></text>
     <text x="348" y="126" text-anchor="end" fill="#8a8f99" font-size="11">CK no vacío</text>

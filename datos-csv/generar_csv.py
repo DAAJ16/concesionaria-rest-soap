@@ -13,10 +13,16 @@ Los datos son ficticios pero cumplen las reglas del backend:
   - Placa ecuatoriana ABC-1234 única (o vacía si el vehículo es nuevo).
   - Marca escrita por su nombre, tal como está en el catálogo de bd.sql.
   - Cédulas ecuatorianas con dígito verificador correcto (módulo 10), únicas.
-Se usa una semilla fija: cada ejecución produce exactamente los mismos archivos.
+  - password_hash: un hash BCrypt distinto por usuario (clave de demostración Concesionaria2026).
+    Python no trae BCrypt, así que los hashes los calcula HashesBcrypt.java con la misma
+    librería del backend (spring-security-crypto, que Maven ya dejó en ~/.m2). Requiere Java.
+Se usa una semilla fija: cada ejecución produce los mismos datos, salvo los hashes, que
+llevan una sal aleatoria nueva cada vez (así funciona BCrypt).
 """
 import csv
+import os
 import random
+import subprocess
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -24,8 +30,7 @@ CARPETA = Path(__file__).resolve().parent
 SEMILLA = 2026
 HOY = date(2026, 12, 10)
 
-# Mismo hash PBKDF2 que los vendedores de bd.sql (contraseña de demostración Concesionaria2026).
-HASH_DEMO = "pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY="
+CLAVE_DEMO = "Concesionaria2026"
 
 # Marca -> (prefijo VIN del fabricante, modelos con precio base de un 0 km)
 MARCAS = {
@@ -124,7 +129,23 @@ def fila_vehiculo(i: int, aleatorio: random.Random, placas_usadas: set) -> list:
             f"{round(precio / 10) * 10 - 0.01:.2f}", ingreso.isoformat(), estado]
 
 
-def fila_usuario(i: int, sufijo: int, aleatorio: random.Random) -> list:
+def hashes_bcrypt(cantidad: int) -> list[str]:
+    """Pide a HashesBcrypt.java `cantidad` hashes BCrypt de la clave de demostración, cada uno con su sal."""
+    m2 = Path.home() / ".m2" / "repository"
+    try:
+        jars = [max((m2 / "org/springframework/security/spring-security-crypto").glob("*/spring-security-crypto-*[0-9].jar")),
+                max((m2 / "commons-logging/commons-logging").glob("*/commons-logging-*[0-9].jar"))]
+    except ValueError:
+        raise SystemExit("Falta spring-security-crypto en ~/.m2: compile primero el backend (mvnw package).")
+    salida = subprocess.run(["java", "-cp", os.pathsep.join(map(str, jars)),
+                             str(CARPETA / "HashesBcrypt.java"), str(cantidad), CLAVE_DEMO],
+                            check=True, capture_output=True, text=True).stdout.split()
+    if len(salida) != cantidad or len(set(salida)) != cantidad:
+        raise SystemExit("HashesBcrypt.java no devolvió hashes distintos para todos los usuarios.")
+    return salida
+
+
+def fila_usuario(i: int, sufijo: int, aleatorio: random.Random, password_hash: str) -> list:
     nombres = aleatorio.choice([NOMBRES_F, NOMBRES_M])
     nombre, segundo = aleatorio.sample(nombres, 2)
     ap1, ap2 = aleatorio.sample(APELLIDOS, 2)
@@ -136,7 +157,7 @@ def fila_usuario(i: int, sufijo: int, aleatorio: random.Random) -> list:
         numero = cedula(i + 9_000_000)
     creado = datetime(2024, 1, 1) + timedelta(seconds=aleatorio.randint(0, 3 * 365 * 24 * 3600))
     creado = min(creado, datetime(2026, 12, 9, 18, 0))
-    return [usuario, HASH_DEMO, f"{nombre} {segundo} {ap1} {ap2}", aleatorio.choice(ROLES), numero,
+    return [usuario, password_hash, f"{nombre} {segundo} {ap1} {ap2}", aleatorio.choice(ROLES), numero,
             creado.strftime("%Y-%m-%d %H:%M:%S")]
 
 
@@ -161,8 +182,9 @@ def main() -> None:
         aleatorio = random.Random(SEMILLA * 7 + total)
         # Sufijos 1-5000, 5001-15000 y 15001-115000: los usuarios de los tres archivos no se repiten.
         primero = {5_000: 1, 10_000: 5_001, 100_000: 15_001}[total]
+        hashes = hashes_bcrypt(total)
         escribir(f"usuarios_{total}.csv", encabezado_u,
-                 (fila_usuario(base + i, primero + i, aleatorio) for i in range(total)))
+                 (fila_usuario(base + i, primero + i, aleatorio, hashes[i]) for i in range(total)))
 
     aleatorio = random.Random(SEMILLA)
     validas = [fila_vehiculo(9_000_000 + i, aleatorio, set()) for i in range(12)]

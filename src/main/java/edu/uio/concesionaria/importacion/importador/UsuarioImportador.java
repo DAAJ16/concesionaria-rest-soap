@@ -3,6 +3,7 @@ package edu.uio.concesionaria.importacion.importador;
 import edu.uio.concesionaria.importacion.model.TablaImportable;
 import edu.uio.concesionaria.shared.validation.IdentificacionValidator;
 import edu.uio.concesionaria.usuario.model.Usuario;
+import edu.uio.concesionaria.usuario.service.BcryptPasswordHasher;
 import edu.uio.concesionaria.usuario.service.UsuarioServiceImpl;
 import org.springframework.stereotype.Component;
 
@@ -34,7 +35,8 @@ public class UsuarioImportador implements ImportadorTabla<UsuarioImportador.Fila
     public record FilaUsuario(Usuario usuario, LocalDateTime creadoEn) {
     }
 
-    private static final Pattern PATRON_HASH =
+    /** Formato anterior (PBKDF2); se acepta porque el sistema lo cambia por BCrypt en el siguiente login. */
+    private static final Pattern PATRON_PBKDF2 =
             Pattern.compile("^pbkdf2_sha256\\$(\\d{1,7})\\$[A-Za-z0-9+/]+={0,2}\\$[A-Za-z0-9+/]+={0,2}$");
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm[:ss][.SSS]");
     /** Mismo catálogo que la restricción CHECK ck_usuarios_rol de bd.sql. */
@@ -78,16 +80,7 @@ public class UsuarioImportador implements ImportadorTabla<UsuarioImportador.Fila
                     + "\" debe tener entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo.");
         }
         String hash = Campos.obligatorio(valores, "password_hash", 255);
-        Matcher m = PATRON_HASH.matcher(hash);
-        if (!m.matches()) {
-            throw new DatoInvalidoException(
-                    "password_hash no tiene el formato pbkdf2_sha256$iteraciones$sal$hash que usa el sistema.");
-        }
-        int iteraciones = Integer.parseInt(m.group(1));
-        if (iteraciones < 1 || iteraciones > 1_000_000) {
-            throw new DatoInvalidoException("password_hash tiene " + iteraciones
-                    + " iteraciones; deben estar entre 1 y 1.000.000.");
-        }
+        validarHash(hash);
         String nombre = Campos.obligatorio(valores, "nombre_completo", 120);
         String rol = Campos.texto(valores, "rol").toUpperCase(Locale.ROOT);
         if (rol.isEmpty()) {
@@ -101,6 +94,28 @@ public class UsuarioImportador implements ImportadorTabla<UsuarioImportador.Fila
         String cedula = identificacionValidator.normalizar(valores.get("cedula"));
         LocalDateTime creadoEn = fecha(Campos.texto(valores, "creado_en"));
         return new FilaUsuario(new Usuario(username, hash, nombre, rol, cedula), creadoEn);
+    }
+
+    /** Solo se importan hashes (nunca claves en texto plano): BCrypt, o PBKDF2 del formato anterior. */
+    private static void validarHash(String hash) {
+        Matcher bcrypt = BcryptPasswordHasher.FORMATO.matcher(hash);
+        if (bcrypt.matches()) {
+            int coste = Integer.parseInt(bcrypt.group(1));
+            if (coste < 4 || coste > 31) {
+                throw new DatoInvalidoException("password_hash BCrypt tiene coste " + coste + "; debe estar entre 04 y 31.");
+            }
+            return;
+        }
+        Matcher pbkdf2 = PATRON_PBKDF2.matcher(hash);
+        if (!pbkdf2.matches()) {
+            throw new DatoInvalidoException(
+                    "password_hash debe ser un hash BCrypt ($2a$10$ + 53 caracteres) o del formato anterior pbkdf2_sha256$iteraciones$sal$hash.");
+        }
+        int iteraciones = Integer.parseInt(pbkdf2.group(1));
+        if (iteraciones < 1 || iteraciones > 1_000_000) {
+            throw new DatoInvalidoException("password_hash tiene " + iteraciones
+                    + " iteraciones; deben estar entre 1 y 1.000.000.");
+        }
     }
 
     private LocalDateTime fecha(String texto) {

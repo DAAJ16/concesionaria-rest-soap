@@ -40,6 +40,18 @@ class JwtTokenServiceTest {
     }
 
     @Test
+    void unTokenRevocadoAlCerrarSesionDejaDeValer() {
+        JwtTokenService jwt = new JwtTokenService(SECRETO, 8);
+        String cerrado = jwt.emitir(ANA);
+        String otro = jwt.emitir(ANA);
+        assertNotEquals(cerrado, otro, "cada token lleva su propio jti");
+        jwt.revocar(cerrado);
+        assertTrue(jwt.verificar(cerrado).isEmpty());
+        assertEquals(ANA, jwt.verificar(otro).orElseThrow());
+        jwt.revocar("no-es-un-token");
+    }
+
+    @Test
     void exigeUnaClaveLarga() {
         assertThrows(IllegalStateException.class, () -> new JwtTokenService("corta", 8));
     }

@@ -10,6 +10,7 @@ import edu.uio.concesionaria.usuario.dto.UsuarioSesion;
 import edu.uio.concesionaria.usuario.service.AutenticacionService;
 import edu.uio.concesionaria.usuario.service.RegistroUsuarioService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,7 @@ import java.util.Map;
  * GET  /api/v1/auth/validar-cedula  -> 200 / 400 / 409 (paso 1 del registro)
  * POST /api/v1/auth/registro        -> 201 {token, usuario} / 400 / 409 (paso 2)
  * GET  /api/v1/auth/sesion          -> 200 / 401 (requiere el token)
- * POST /api/v1/auth/logout          -> 204 (el token se descarta en el frontend)
+ * POST /api/v1/auth/logout          -> 204 (el token queda revocado; el frontend también lo borra)
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -64,8 +65,10 @@ public class AuthRestController {
         return usuario;
     }
 
+    /** Cierre de sesión (botón o inactividad): el token deja de valer en el servidor. */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(@RequestHeader(HttpHeaders.AUTHORIZATION) String autorizacion) {
+        tokenService.revocar(autorizacion.substring("Bearer ".length()).trim());
         return ResponseEntity.noContent().build();
     }
 

@@ -1,7 +1,5 @@
 package edu.uio.concesionaria.usuario.service;
 
-import org.springframework.stereotype.Component;
-
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
@@ -9,8 +7,11 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** PBKDF2-HMAC-SHA256 con sal aleatoria (mismo formato que el proyecto original). */
-@Component
+/**
+ * PBKDF2-HMAC-SHA256: formato de las versiones anteriores del proyecto.
+ * Ya no es un bean ni se usa para guardar claves nuevas; {@link BcryptPasswordHasher} lo usa
+ * solo para verificar los hashes antiguos que aún estén en la base antes de cambiarlos por BCrypt.
+ */
 public class Pbkdf2PasswordHasher implements PasswordHasher {
 
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";

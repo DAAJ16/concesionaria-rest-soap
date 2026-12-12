@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS marca (
     CONSTRAINT ck_marca_pais   CHECK (btrim(pais_origen) <> '')
 );
 
--- Usuarios del sistema (vendedores). La contraseña se guarda como hash PBKDF2.
+-- Usuarios del sistema (vendedores). La contraseña se guarda como hash BCrypt, que lleva
+-- dentro su propia sal aleatoria (ver la migración ck_usuarios_hash más abajo).
 CREATE TABLE IF NOT EXISTS usuarios (
     id              BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username        VARCHAR(50)  NOT NULL,
@@ -27,10 +28,20 @@ CREATE TABLE IF NOT EXISTS usuarios (
     CONSTRAINT uq_usuarios_username UNIQUE (username),
     CONSTRAINT uq_usuarios_cedula   UNIQUE (cedula),
     CONSTRAINT ck_usuarios_username CHECK (username ~ '^[a-z0-9._-]{3,50}$'),
-    CONSTRAINT ck_usuarios_hash     CHECK (password_hash LIKE 'pbkdf2_sha256$%'),
     CONSTRAINT ck_usuarios_nombre   CHECK (btrim(nombre_completo) <> ''),
     CONSTRAINT ck_usuarios_rol      CHECK (rol IN ('VENDEDOR', 'JEFE_VENTAS', 'ADMIN')),
     CONSTRAINT ck_usuarios_cedula   CHECK (cedula ~ '^[0-9]{10}$')
+);
+
+-- Migración BCrypt (diciembre 2026). Antes ck_usuarios_hash solo aceptaba 'pbkdf2_sha256$%'.
+-- Ahora acepta BCrypt ($2a$/$2b$/$2y$, coste de 2 dígitos, 22 caracteres de sal y 31 de hash)
+-- y sigue aceptando los PBKDF2 que ya existan: el backend los cambia por BCrypt en el siguiente
+-- inicio de sesión correcto. Borrar y volver a crear la restricción hace que el script siga
+-- siendo idempotente tanto en una base nueva como en una que ya tenía la versión anterior.
+ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS ck_usuarios_hash;
+ALTER TABLE usuarios ADD CONSTRAINT ck_usuarios_hash CHECK (
+    password_hash ~ '^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$'
+    OR password_hash LIKE 'pbkdf2_sha256$%'
 );
 
 -- Vehículos del inventario (entidad principal, CRUD completo)
@@ -96,12 +107,23 @@ ON CONFLICT DO NOTHING;
 
 -- Contraseña de demostración de los vendedores: Concesionaria2026.
 -- La del usuario admin la fija el backend al arrancar con la variable ADMIN_PASSWORD.
-INSERT INTO usuarios (username, password_hash, nombre_completo, rol, cedula) VALUES
-    ('carla.mena', 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY=', 'Carla Mena Robalino', 'VENDEDOR', '1740123458'),
-    ('luis.vera', 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY=', 'Luis Vera Cando', 'VENDEDOR', '0940123458'),
-    ('sofia.rivas', 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY=', 'Sofía Rivas Ortega', 'VENDEDOR', '0140123456'),
-    ('marco.paredes', 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY=', 'Marco Paredes Villacís', 'JEFE_VENTAS', '1840123457'),
-    ('admin', 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY=', 'Administración Kilómetro Cero', 'ADMIN', '1040123455')
+-- Cada usuario tiene su propio hash BCrypt (misma clave, sal distinta). Si la base ya tenía la
+-- semilla anterior (un mismo hash PBKDF2 para todos), esos usuarios pasan a su hash BCrypt.
+WITH semilla (username, password_hash, nombre_completo, rol, cedula) AS (VALUES
+    ('carla.mena', '$2a$10$6Kh9Hq8cTSHqI3mODVwUHOcsPen5RsgGc6aTBbNci6OMavCUO0/Gm', 'Carla Mena Robalino', 'VENDEDOR', '1740123458'),
+    ('luis.vera', '$2a$10$ZmovL/uuYnN6rVILCexotOUe3.mZgbgyfe/E5ESjcvsUublobjfyW', 'Luis Vera Cando', 'VENDEDOR', '0940123458'),
+    ('sofia.rivas', '$2a$10$U1k2gu2HkHMuo0fagK8dGunHDL52teoICAH21s3HD7ZI.YmBIqHOu', 'Sofía Rivas Ortega', 'VENDEDOR', '0140123456'),
+    ('marco.paredes', '$2a$10$fgu9RrPm1vzgdTKhA2oR0.Vr5RqA7T6MN7e8qXEpD2L/0pQGAIZHS', 'Marco Paredes Villacís', 'JEFE_VENTAS', '1840123457'),
+    ('admin', '$2a$10$S4BgK.MEZ8Nx2Oc8nSPJAOgMn3nA4amen19gQvprOovIAbsD5MCJy', 'Administración Kilómetro Cero', 'ADMIN', '1040123455')
+),
+migrados AS (
+    UPDATE usuarios u SET password_hash = s.password_hash
+    FROM semilla s
+    WHERE u.username = s.username
+      AND u.password_hash = 'pbkdf2_sha256$310000$7tbCvDg/zpHgxU48Pea7hA==$r+v/otw3s/1G1qK+Dk6KBsgpWYYkrPMQOcBEUUM6DVY='
+)
+INSERT INTO usuarios (username, password_hash, nombre_completo, rol, cedula)
+SELECT username, password_hash, nombre_completo, rol, cedula FROM semilla
 ON CONFLICT DO NOTHING;
 
 INSERT INTO vehiculo (vin, placa, marca_id, modelo, anio, color, kilometraje, precio, fecha_ingreso, estado, origen)

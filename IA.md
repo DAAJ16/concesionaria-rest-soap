@@ -21,6 +21,9 @@
   y paginación, ventas) y el simulador del sistema externo.
 - Generar los archivos CSV de prueba (VIN y cédulas válidos), el modelo ER, la colección de
   Insomnia, las pruebas unitarias y esta documentación.
+- Agregar las mejoras de seguridad: hash BCrypt con sal propia por usuario (con migración de los
+  hashes PBKDF2 anteriores), revocación del token al cerrar sesión y cierre automático de la
+  sesión tras 20 segundos de inactividad.
 
 ## 3. Tres prompts usados (copiados tal cual)
 

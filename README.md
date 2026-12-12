@@ -133,6 +133,8 @@ Simulador (SOAP) ─────> *SoapEndpoint ────┘
 - **Seguridad**: `JwtInterceptor` exige `Authorization: Bearer <token>` en `/api/v1/**`, excepto
   login, registro y validar cédula. El token es HS256, dura 8 horas y se firma con `JWT_SECRET`.
   El rol (`VENDEDOR`, `JEFE_VENTAS`, `ADMIN`) viaja en el token y se muestra en el front.
+  Las contraseñas se guardan con BCrypt y la sesión se cierra a los 20 s sin actividad (ver
+  [Seguridad de contraseñas y sesión](#seguridad-de-contraseñas-y-sesión)).
 - **Errores**: `RestExceptionHandler` (`@RestControllerAdvice`) responde siempre un `ApiError`:
 
   ```json
@@ -149,7 +151,7 @@ Simulador (SOAP) ─────> *SoapEndpoint ────┘
 | GET | `/auth/validar-cedula?cedula=` | 200 · 400 cédula inválida · 409 ya registrada |
 | POST | `/auth/registro` | 201 `{token, usuario}` · 400 · 409 |
 | GET | `/auth/sesion` | 200 usuario del token · 401 |
-| POST | `/auth/logout` | 204 |
+| POST | `/auth/logout` | 204, el token queda revocado · 401 |
 | GET | `/marcas` | 200 catálogo (tabla relacionada) |
 | GET | `/vehiculos?buscar=&marca=&estado=&pagina=0&tamano=20` | 200 lista paginada, total en `X-Total-Count` |
 | GET | `/vehiculos/{id}` | 200 · 404 |
@@ -160,8 +162,65 @@ Simulador (SOAP) ─────> *SoapEndpoint ────┘
 | GET | `/ventas/{id}` | 200 · 404 |
 | POST | `/ventas` | **201 + `Location`** · 400 con `campos` · **409** vehículo ya vendido |
 
-Sin token, o con un token vencido, la respuesta es 401. Un JSON mal formado, una fecha imposible
+Sin token, o con un token vencido o revocado, la respuesta es 401. Un JSON mal formado, una fecha imposible
 (por ejemplo `2026-02-30`) o un id que no es número dan 400.
+
+## Seguridad de contraseñas y sesión
+
+**Hash con BCrypt.** `BcryptPasswordHasher` (la implementación de `PasswordHasher`) usa
+`BCryptPasswordEncoder` de `spring-security-crypto` con coste 10 (2^10 rondas, unos 100 ms por
+hash). Solo se agregó ese módulo criptográfico: la autenticación sigue siendo el JWT propio, sin
+Spring Security completo. La contraseña nunca se guarda en texto plano.
+
+- **Registro** (REST y SOAP, el mismo `UsuarioServiceImpl.registrar`): guarda `hash(clave)`,
+  por ejemplo `$2a$10$6Kh9Hq8cTSHqI3mODVwUHOcsPen5RsgGc6aTBbNci6OMavCUO0/Gm`.
+- **Login** (`autenticar`): `matches(clave, hash)` vuelve a calcular BCrypt con la sal y el coste
+  que trae el propio hash y compara el resultado. Clave incorrecta = 401.
+- **Límite**: BCrypt solo usa los primeros 72 bytes, así que el registro acepta de 8 a 72
+  caracteres y rechaza con 400 una clave de más de 72 bytes (las tildes y la ñ ocupan 2).
+
+**Sal por usuario.** BCrypt genera una sal aleatoria de 16 bytes en cada `hash()` y la guarda
+dentro del resultado: `$2a$` versión, `10$` coste, 22 caracteres de sal y 31 de hash. No hay
+columna de sal ni sal fija en el código. Dos usuarios con la misma contraseña quedan con hashes y
+sales distintos (los cinco usuarios de demostración de `bd.sql` tienen la misma clave y cinco
+hashes diferentes). Para comprobarlo:
+
+```sql
+SELECT username, substring(password_hash, 8, 22) AS sal FROM usuarios;
+```
+
+**Compatibilidad con la base anterior (migración controlada).** Antes el hash era PBKDF2
+(`pbkdf2_sha256$...`) y la restricción `ck_usuarios_hash` solo aceptaba ese formato.
+
+1. `bd.sql` borra y vuelve a crear `ck_usuarios_hash` para aceptar BCrypt y los PBKDF2 que ya
+   existan. Es idempotente y el backend lo ejecuta al arrancar, así que la base se actualiza sola.
+2. Los usuarios de demostración que tenían el hash PBKDF2 compartido de la semilla anterior pasan
+   a su propio hash BCrypt (la contraseña sigue siendo `Concesionaria2026`).
+3. Cualquier otra cuenta con hash PBKDF2 sigue entrando con su clave. En ese login correcto se
+   reemplaza su hash por uno BCrypt (`PasswordHasher.necesitaActualizarse`). Lo mismo pasa con un
+   BCrypt de coste menor a 10. `AdministradorInicial` hace lo mismo con `admin` al arrancar.
+4. `Pbkdf2PasswordHasher` ya no es un bean: solo verifica hashes antiguos.
+
+La carga masiva de `usuarios` acepta hashes BCrypt (coste 04 a 31) y los PBKDF2 anteriores, nunca
+claves en texto plano.
+
+**Cierre de sesión por inactividad (20 s).** `InactividadService` (front) escucha `mousemove`,
+`mousedown`, `click`, `keydown`, `scroll`, `wheel` y `touchstart`, en fase de captura para incluir
+el scroll de los paneles. Cada interacción guarda la hora y así reinicia el contador.
+
+- Si pasan 20 000 ms sin interacción, se llama al mismo `salir()` del botón **Cerrar sesión**:
+  - se borra el token de `sessionStorage`;
+  - el backend revoca el token (`POST /auth/logout`);
+  - se limpian los datos en pantalla;
+  - se vuelve a la pantalla de acceso con el mensaje *"La sesión se cerró por 20 segundos de
+    inactividad."*, que queda fijo.
+- **Pestaña en segundo plano**: al volver se revisa de inmediato, porque el navegador retrasa los
+  temporizadores de las pestañas que no se ven.
+- **Recarga**: recargar la página después del límite no revive la sesión.
+- **Token revocado en el servidor**: cada JWT lleva un `jti` único. Al cerrar sesión, por el botón
+  o por inactividad, `JwtTokenService.revocar` lo guarda en memoria hasta que el token vence.
+  Desde ese momento cualquier ruta protegida responde 401, aunque alguien haya copiado el token.
+  La lista vive en memoria, así que se pierde si se reinicia el backend.
 
 ## Validación en tres barreras
 
@@ -222,7 +281,10 @@ Se hace desde la pestaña **Carga masiva CSV** del simulador. El archivo viaja e
 vivo el estado, el tiempo, los procesados, los ingresados, los errores, los registros por segundo y
 los errores por fila.
 
-**Archivos de prueba** en `datos-csv/` (se regeneran con `python generar_csv.py`, siempre iguales):
+**Archivos de prueba** en `datos-csv/` (se regeneran con `python generar_csv.py`; los datos salen
+siempre iguales, salvo el `password_hash` de cada usuario, que es un BCrypt con sal propia calculado
+por `HashesBcrypt.java` con la misma librería del backend; requiere Java y haber compilado el
+backend una vez):
 
 | Archivo | Filas | Para qué |
 |---|---|---|
@@ -250,11 +312,18 @@ cargaron en unos 20 segundos (≈ 5 000 registros/s).
 .\mvnw.cmd test
 ```
 
-Hay 20 pruebas unitarias: servicio de vehículos (CRUD con VIN y placa normalizados, errores por
-campo en el orden del formulario, VIN con letras prohibidas, marca inexistente, duplicados, un
-vehículo vendido sigue vendido al editarlo), servicio de ventas (la venta deja el vehículo vendido,
-cédula, fecha y precio), cédula, usuarios, JWT (token válido, alterado, vencido, firmado con otra
-clave), lector CSV e importadores.
+Hay 28 pruebas unitarias:
+
+- servicio de vehículos: CRUD con VIN y placa normalizados, errores por campo en el orden del
+  formulario, VIN con letras prohibidas, marca inexistente, duplicados, un vehículo vendido sigue
+  vendido al editarlo;
+- servicio de ventas: la venta deja el vehículo vendido, cédula, fecha y precio;
+- cédula;
+- usuarios: el registro guarda BCrypt; dos usuarios con la misma clave tienen sales distintas; el
+  login cambia un hash PBKDF2 por BCrypt; claves de más de 72 bytes;
+- BCrypt: hash y verificación, sal distinta en cada hash, hashes anteriores;
+- JWT: token válido, alterado, vencido, firmado con otra clave, revocado al cerrar sesión;
+- lector CSV e importadores, incluido el hash BCrypt.
 
 ## Uso de IA
 

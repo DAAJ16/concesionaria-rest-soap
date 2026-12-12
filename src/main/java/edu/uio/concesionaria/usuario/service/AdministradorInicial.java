@@ -27,6 +27,9 @@ public class AdministradorInicial implements ApplicationRunner {
         if (clave == null || clave.length() < 8) {
             throw new IllegalStateException("ADMIN_PASSWORD debe tener 8 caracteres o más.");
         }
+        if (!BcryptPasswordHasher.longitudValida(clave)) {
+            throw new IllegalStateException("ADMIN_PASSWORD no debe superar " + BcryptPasswordHasher.MAX_BYTES + " bytes (límite de BCrypt).");
+        }
         this.repository = repository;
         this.hasher = hasher;
         this.clave = clave;
@@ -34,11 +37,12 @@ public class AdministradorInicial implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        // Solo se reescribe si cambió, para no generar un hash nuevo en cada arranque.
-        boolean igual = repository.findByUsername(USUARIO_ADMIN)
-                .map(u -> hasher.matches(clave, u.passwordHash()))
+        // Solo se reescribe si cambió o si el hash es del formato anterior (PBKDF2),
+        // para no generar un hash nuevo en cada arranque.
+        boolean vigente = repository.findByUsername(USUARIO_ADMIN)
+                .map(u -> hasher.matches(clave, u.passwordHash()) && !hasher.necesitaActualizarse(u.passwordHash()))
                 .orElse(true);
-        if (!igual && repository.actualizarClave(USUARIO_ADMIN, hasher.hash(clave))) {
+        if (!vigente && repository.actualizarClave(USUARIO_ADMIN, hasher.hash(clave))) {
             log.info("Contraseña del usuario admin tomada de ADMIN_PASSWORD.");
         }
     }

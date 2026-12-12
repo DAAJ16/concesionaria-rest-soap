@@ -12,4 +12,7 @@ public interface TokenService {
 
     /** Usuario del token, o vacío si la firma no coincide, está mal formado o ya expiró. */
     Optional<UsuarioSesion> verificar(String token);
+
+    /** Invalida el token antes de que venza (cierre de sesión manual o por inactividad). */
+    void revocar(String token);
 }

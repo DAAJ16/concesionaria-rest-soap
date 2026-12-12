@@ -32,14 +32,22 @@ public class UsuarioServiceImpl implements AutenticacionService, RegistroUsuario
         this.identificacionValidator = identificacionValidator;
     }
 
+    /**
+     * Compara la clave con el hash guardado (BCrypt verifica usando la sal que lleva el propio hash).
+     * Si el hash era del formato anterior (PBKDF2) o de un coste menor, se reemplaza por uno BCrypt
+     * nuevo aprovechando que en este momento se conoce la clave correcta.
+     */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Optional<Usuario> autenticar(String username, String password) {
         if (username == null || username.isBlank() || password == null || password.isEmpty()) {
             return Optional.empty();
         }
-        return repository.findByUsername(normalizar(username))
+        Optional<Usuario> usuario = repository.findByUsername(normalizar(username))
                 .filter(u -> passwordHasher.matches(password, u.passwordHash()));
+        usuario.filter(u -> passwordHasher.necesitaActualizarse(u.passwordHash()))
+                .ifPresent(u -> repository.actualizarClave(u.username(), passwordHasher.hash(password)));
+        return usuario;
     }
 
     @Override
@@ -71,6 +79,10 @@ public class UsuarioServiceImpl implements AutenticacionService, RegistroUsuario
         }
         if (datos.password() == null || datos.password().length() < 8) {
             throw new DatosInvalidosException("La contraseña debe tener al menos 8 caracteres.");
+        }
+        if (!BcryptPasswordHasher.longitudValida(datos.password())) {
+            throw new DatosInvalidosException("La contraseña es demasiado larga (máximo "
+                    + BcryptPasswordHasher.MAX_BYTES + " bytes; las tildes y la ñ ocupan 2).");
         }
         if (nombre.isBlank() || nombre.length() > 120) {
             throw new DatosInvalidosException("El nombre es obligatorio y no debe superar 120 caracteres.");

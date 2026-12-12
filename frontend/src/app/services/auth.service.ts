@@ -39,7 +39,16 @@ export class AuthService {
     return this.tokens.obtener() !== null;
   }
 
+  /**
+   * Borra el token de esta pestaña y pide al backend que lo revoque, para que no sirva aunque
+   * alguien lo haya copiado. Se borra primero: la pantalla de acceso no espera al servidor.
+   */
   cerrarSesion(): void {
+    const token = this.tokens.obtener();
     this.tokens.borrar();
+    if (token) {
+      this.http.post<void>(`${this.authUrl}/logout`, null, { headers: { Authorization: `Bearer ${token}` } })
+        .subscribe({ error: () => undefined });
+    }
   }
 }
